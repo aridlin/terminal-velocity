@@ -60,7 +60,25 @@
         paint_text(y+11,2,tr("L Język: POLSKI","L Language: ENGLISH"),d.light);
         paint_text(rows_-2,2,tr("ENTER wróć","ENTER return"),d.accent);return;
       }
-      paint_text(3,2,tr("POD POWIERZCHNIĄ","BENEATH THE SURFACE"),d.light);
+      for(int sy=0;sy<rows_;++sy)for(int sx=0;sx<cols_;++sx) {
+        const auto color=blend_light(0x0b1521,0x214257,clamp((8.-sy)/8.,0.,1.));
+        put(sy,sx,{" ",Color::Decor,false,false,0,0,color});
+      }
+      paint_text(1,2,"TERMINAL",0xbce7ed,true);
+      paint_text(1,11,"VELOCITY",0xffc477,true);
+      paint_text(2,2,tr("POD POWIERZCHNIĄ","BENEATH THE SURFACE"),0x9db8c6);
+      if(cols_>=48) {
+        int x=cols_-14;
+        for(int i=0;i<8;++i) {
+          const int half=i<2?2+3*i:8-i;
+          for(int offset=-half;offset<=half;++offset) {
+            const bool edge=std::abs(offset)==half;
+            const bool lit=i%2==1&&(offset+6)%3==0&&!edge;
+            put(3+i,x+offset,{edge?(i<2?"▀":"░"):lit?"▪":" ",Color::Decor,false,false,0,
+              lit?0xffc983u:0x6a99aau,i<2?0x355d72u:0x193649u});
+          }
+        }
+      }
       const std::array<std::string,8> labels{
         v.can_continue?tr("Kontynuuj podróż","Continue journey"):tr("Rozpocznij podróż","Begin journey"),
         tr("Nowa historia","New story"),
@@ -68,7 +86,8 @@
         v.trial_resume?tr("Wznów próbę","Resume trial"):
           v.trial_replay?tr("Powtórz próbę","Replay trial"):tr("Próba mistrzowska","Mastery trial"),
         tr("Ustawienia","Settings"),tr("Trasy klasyczne","Classic courses"),tr("Osiągnięcia","Achievements"),tr("Multiplayer","Multiplayer")};
-      for(int i=0;i<int(labels.size());++i)paint_text((rows_<28?4+i:5+i*2),2,(v.selected==i?"▸ ":"  ")+std::to_string(i+1)+" "+labels[size_t(i)],v.selected==i?d.accent:0xc8bbb8);
+      for(int i=0;i<int(labels.size());++i)menu_choice(rows_<28?4+i:5+i*2,2,std::min(cols_-2,32),
+        (v.selected==i?"▸ ":"  ")+std::to_string(i+1)+" "+labels[size_t(i)],v.selected==i);
       const int notice_row=rows_<24?15:rows_<28?18:22;
       if(v.selected==2||v.selected==3) {
         const auto &record=v.trials[size_t(v.run_district)];

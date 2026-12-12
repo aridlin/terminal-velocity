@@ -684,6 +684,7 @@ struct View {
   double machinery_left=0, machinery_duration=0, machinery_x=0, machinery_y=0;
   int machinery_kind=0;
   uint64_t machinery_changed=0;
+  double title_time=0;
   double presentation_time=0, npc_reaction_left=0, lamp_left=0, death_left=0;
   bool achievement_menu=false;
   int achievement_selection=0;

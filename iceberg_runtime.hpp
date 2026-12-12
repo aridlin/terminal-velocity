@@ -1829,7 +1829,7 @@ public:
       v.machinery_left=std::max(0.,v.machinery_left-dt);v.lamp_left=std::max(0.,v.lamp_left-dt);
       if(v.dialogue.active())v.pickup_left=std::max(0.,v.pickup_left-dt);
     }
-    if(state.menu) {menu(c,dt);sync_view();audio.update(AudioScene::Menu,2,dt,focused);return;}
+    if(state.menu) {if(focused)v.title_time+=dt;menu(c,dt);sync_view();audio.update(AudioScene::Menu,2,dt,focused);return;}
     if(c.menu_request&&tour_scene>=0){end_tour();return;}
     if(c.menu_request){
       persist();state.menu=true;v.inspecting=false;v.dialogue={};discard_pending_movement();

@@ -10,6 +10,23 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto title=game.state;title.menu=true;
+    for(int selection:{0,2,7})for(auto language:{iceberg::Language::English,iceberg::Language::Polish}) {
+      auto &view=title.adventure;
+      view.selected=selection;view.language=language;view.title_time=1.5;
+      for(auto [width,height]:{std::pair{34,24},{56,20},{76,24},{100,32},{110,34}}) {
+        RenderGrid(game.grid,title,height,width,2.).draw();
+        auto label=ui_text(frame);
+        int highlights=0;
+        for(const auto &row:frame)for(const auto &cell:row)
+          highlights+=cell.glyph=="▸"&&cell.background==0x433431;
+        ui_check(highlights==1&&label.find("▸ "+std::to_string(selection+1))!=std::string::npos&&
+          label.find("ENTER")!=std::string::npos&&label.find("A/D")==std::string::npos,
+          "title selection and keyboard actions remain clear without a gameplay overlay");
+      }
+    }
+  }
+  {
     for(int district:{1,2,3,4,5})for(int id:{-1,district*12}) {
       auto area=id<0?iceworld::build_settlement(district):iceworld::build_room(id,73,district);
       auto shot=new_state(area);shot.menu=false;shot.adventure.door_left=0;

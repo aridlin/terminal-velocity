@@ -1098,47 +1098,17 @@
       tr("↑↓ PgUp/Dn · B zakładka · TAB","↑↓ PgUp/Dn · B tab · TAB back");
     paint_text(rows_-2,2,controls,d.light);
   }
+#include "iceberg_title.hpp"
   void draw_iceberg_menu() {
     auto &v=state_.adventure;
     if(v.save_picker||v.tour_picker){draw_profile_picker();return;}
     if(v.achievement_menu){draw_award_entries(true);return;}
     const auto &d=iceberg::Districts[size_t(grid_.district)];
-    frame(4,2,cols_-4,rows_-7,d.stone);
-    const bool compact=rows_<25;
-    center(compact?4:6,"T E R M I N A L   V E L O C I T Y",Color::Gold);
-    if(!compact)center(8,tr("P O D   P O W I E R Z C H N I Ą","B E N E A T H   T H E   S U R F A C E"),Color::Player);
-    bool wide=rows_>=30&&cols_>=100;
-    int first=wide?13:rows_>=30?16:compact?7:10;
-    if(wide) {
-      const char *city[]={
-        "                    ▄╱╲▄",
-        "               ▄▄▄╱░░░░╲▄▄▄",
-        "        ∿∿∿∿∿╱░░░░░░░░░░░░╲∿∿∿∿∿",
-        "             ╲░░╭───╮░╭───╮░╱",
-        "              ╲▒│ ▣ │─│ ▣ │▒╱",
-        "              ▐▒╰─┬─╯ ╰─┬─╯▒▌",
-        "              ▐▒══╪═════╪══▒▌",
-        "              ▐▒╭─┴─────┴─╮▒▌",
-        "               ╲│ ▤ ▤ ▤ ▤ │╱",
-        "                ╲─┬───┬───╱",
-        "                 ▐│ ◉ │ ▣▌",
-        "                  ╲═══╪═╱",
-        "                   ╲▒▒│╱",
-        "                    ╲▒╱",
-        "                     ▽"};
-      for(int r=0;r<15;++r) {
-        auto line=glyphs(city[r]);
-        for(size_t c=0;c<line.size();++c) {
-          uint32_t rgb=line[c]=="▣"||line[c]=="▤"||line[c]=="◉"?d.accent:
-            line[c]=="░"||line[c]=="▒"?d.stone:line[c]=="∿"?0x477b91:d.light;
-          paint_text(10+r,4+int(c),line[c],rgb);
-        }
-      }
-      paint_text(26,11,tr("Miasto czeka na ciepło.","The city waits for warmth."),d.accent);
-    } else if(rows_>=30) {
-      const char *art[]={"             ▄╱╲▄             ","         ▄▄╱░░░░╲▄▄           ","  ∿∿∿∿∿╱░░░░░░░░░░╲∿∿∿∿∿    ","       ╲▒▤▒▒░╬░▒▒▤▒╱          ","        ╲▒▒▒▒▒▒▒▒▒╱           "};
-      for(int i=0;i<5;++i)center(10+i,art[i],Color::Ice);
-    }
+    title_field();
+    title_wordmark();
+    const int spacing=rows_>=32?2:1;
+    const int first=std::max(7,(rows_-spacing*8)/2+1);
+    const int left=cols_*55/100;
     std::array<std::string,8> labels{
       v.can_continue?tr("KONTYNUUJ PODRÓŻ","CONTINUE JOURNEY"):tr("ROZPOCZNIJ PODRÓŻ","BEGIN JOURNEY"),
       tr("NOWA HISTORIA","NEW STORY"),v.endless_resume?tr("WZNÓW WYPRAWĘ BEZ KOŃCA","RESUME ENDLESS EXPEDITION"):tr("WYPRAWA BEZ KOŃCA","ENDLESS EXPEDITION"),
@@ -1146,19 +1116,22 @@
         v.trial_replay?tr("POWTÓRZ PRÓBĘ MISTRZOWSKĄ","REPLAY MASTERY TRIAL"):tr("PRÓBA MISTRZOWSKA","MASTERY TRIAL"),
       tr("USTAWIENIA","SETTINGS"),
       tr("TRASY KLASYCZNE","CLASSIC COURSES"),tr("OSIĄGNIĘCIA","ACHIEVEMENTS"),tr("GRA WIELOOSOBOWA","MULTIPLAYER")};
-    auto menu_line=[&](int row,const std::string &line,Color color=Color::Text){
-      if(wide)text(row,cols_/2+1,line,color);else center(row,line,color);
-    };
-    for(int i=0;i<int(labels.size());++i)menu_line(first+i,(v.selected==i?"▸ ":"  ")+std::to_string(i+1)+"  "+labels[size_t(i)],v.selected==i?Color::Gold:Color::Text);
-    if(v.selected==2||v.selected==3) {
-      int r=first+8;
-      menu_line(r,tr("J zmień dzielnicę · ","J change district · ")+iceberg::Districts[size_t(v.run_district)].name.get(v.language),Color::Player);
-      const auto &record=v.trials[size_t(v.run_district)];
-      if(v.selected==3&&record.complete)menu_line(r+1,trial_record_lines(record,cols_).front(),Color::Gold);
-      else if(v.selected==2)menu_line(r+1,tr("Najdalsza wyprawa: ","Farthest expedition: ")+std::to_string(v.endless_best),Color::Gold);
+    for(int i=0;i<int(labels.size());++i) {
+      bool selected=v.selected==i;
+      menu_choice(first+i*spacing,left,cols_-left-2,
+        (selected?"▸ ":"  ")+std::to_string(i+1)+"  "+labels[size_t(i)],selected);
     }
-    center(compact?rows_-3:rows_-5,tr("W/S wybór  ENTER graj  R nowa wyprawa  L język  Q wyjście","W/S choose  ENTER play  R new expedition  L language  Q quit"),Color::Text);
-    if(v.notice_left>0)center(compact?rows_-2:rows_-4,v.notice,Color::Gold);
+    if(v.selected==2||v.selected==3) {
+      const int r=rows_-6;
+      fill(r,0,cols_,2,Color::Default);
+      center(r,tr("J zmień dzielnicę · ","J change district · ")+iceberg::Districts[size_t(v.run_district)].name.get(v.language),Color::Player);
+      const auto &record=v.trials[size_t(v.run_district)];
+      if(v.selected==3&&record.complete)center(r+1,trial_record_lines(record,cols_).front(),Color::Gold);
+      else if(v.selected==2)center(r+1,tr("Najdalsza wyprawa: ","Farthest expedition: ")+std::to_string(v.endless_best),Color::Gold);
+    }
+    center(rows_-2,tr("W/S wybór  ENTER graj  R nowa wyprawa  L język  Q wyjście","W/S choose  ENTER play  R new expedition  L language  Q quit"),Color::Text);
+    if(v.notice_left>0)center(rows_-3,v.notice,Color::Gold);
+    if(v.save_error)center(rows_-1,save_failure_hint(),Color::Hazard);
     if(v.confirm_new) {
       frame(9,5,cols_-10,8,d.accent);
       center(11,restart_title(),Color::Gold);
@@ -1422,6 +1395,11 @@
       return;
     }
     const auto &v=state_.adventure;
+    if(state_.menu) {
+      if(cols_<76||rows_<24)draw_iceberg_compact();
+      else draw_iceberg_menu();
+      return;
+    }
     draw_iceberg_world();
     draw_room_shutter();
     draw_achievement_toast();
@@ -1451,7 +1429,6 @@
     else if(const auto footing=fragile_footing_hint();!footing.empty())text(rows_-1,2,footing,Color::Gold);
     else text(rows_-1,2,gameplay_hint(),Color::Gold);
     if(state_.debug)text(5,2,"vx "+fixed(state_.player.vx)+" vy "+fixed(state_.player.vy)+" 120 Hz",Color::Gold);
-    if(state_.menu){draw_iceberg_menu();return;}
     if(state_.journal||v.map)draw_iceberg_journal();
     else if(state_.paused&&!v.dialogue.active()) {
       frame(8,5,cols_-10,9,d.stone);
