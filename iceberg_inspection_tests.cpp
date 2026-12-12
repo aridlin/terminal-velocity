@@ -99,6 +99,7 @@ int main(){try {
     MechanicSample{4,48,&iceworld::Flytrap},
     MechanicSample{4,55,&iceworld::BrittleIce},
     MechanicSample{5,68,&iceworld::Crosswind},
+    MechanicSample{5,60,&iceworld::TowGuide},
     MechanicSample{2,34,&iceworld::WindowBoxes},
     MechanicSample{2,32,&iceworld::EstateTramSign},
     MechanicSample{2,31,&iceworld::EstateNoticeCase}

@@ -344,6 +344,7 @@ public:
     add_ridge_crosswind(room);
     add_shutter_service_lift(room);
     add_crown_exposed_ridge(room);
+    add_crown_tow(room);
   }
   static void apply_expedition_mechanics(EngineGrid &room) {
     apply_harbor_mechanics(room);
@@ -2146,7 +2147,8 @@ public:
     if(deaths==0&&state.last_spring>=0&&state.last_spring_time>old_elapsed&&
        grid.springs[size_t(state.last_spring)].awning)
       unlock_achievement(iceberg::Achievement::MasonrySpring);
-    if(before.vine<0&&state.player.vine>=0)unlock_achievement(iceberg::Achievement::VineRide);
+    if(before.vine<0&&state.player.vine>=0&&!grid.on_tow(state.player.vine))
+      unlock_achievement(iceberg::Achievement::VineRide);
     if(state.player.support>=0&&state.player.support!=before.support) {
       const auto &deck=grid.platforms[size_t(state.player.support)];
       if(deck.estate_balcony)unlock_achievement(iceberg::Achievement::BalconyRide);

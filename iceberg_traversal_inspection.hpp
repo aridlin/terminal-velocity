@@ -46,6 +46,10 @@ inline constexpr TraversalInspection Scanner{
   {"Skaner archiwum","Archive scanner"},
   {"Bursztynowy sygnał ostrzega przed skanem. Zaczekaj poza torem czerwonej wiązki, a potem przejdź w przerwie.",
    "The amber signal warns of a scan. Stay clear of the red beam and cross in the gap between sweeps."},iceberg::TraversalStudy::Scanner};
+inline constexpr TraversalInspection TowGuide{
+  {"Wyciąg linowy","Cable tow"},
+  {"Przytrzymaj skok pod uchwytem. Przy górnej podporze naciśnij skok ponownie, by wskoczyć na lód. W dół puszcza uchwyt.",
+   "Hold Jump beneath the handle. At the top, press Jump again toward the ice. Press Down to let go."},iceberg::TraversalStudy::CableTow};
 inline constexpr TraversalInspection SwingVineGuide{
   {"Pnącze do huśtania","Swing vine"},
   {"Przytrzymaj skok, gdy zbliżasz się do końca pnącza. Kiedy wahadło niesie cię w stronę półki, naciśnij skok ponownie, by się odbić.",
@@ -143,6 +147,12 @@ inline const TraversalInspection *nearby_traversal_inspection(const EngineGrid &
       case PulseKind::Flytrap:consider(pulse.area,Flytrap);break;
       default:break;
     }
+  }
+  for(const auto &tow:room.tows) {
+    const auto [x,y]=tow.handle(state.elapsed);
+    consider({x,y,0.,0.},TowGuide);
+    consider({tow.x,tow.y,0.,0.},TowGuide);
+    consider({tow.end_x,tow.end_y,0.,0.},TowGuide);
   }
   for(const auto &vine:room.vines) {
     const auto [tip_x,tip_y]=vine.tip(state.elapsed);

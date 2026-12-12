@@ -574,6 +574,23 @@ struct SwingVine {
     return {hand_x-kPlayerWidth*.5,hand_y-.18,kPlayerWidth,kPlayerHeight};
   }
 };
+struct CableTow {
+  double x,y,end_x,end_y,period;
+  double travel(double time) const {
+    const double cycle=std::fmod(time/period,1.)*2.;
+    const double t=std::clamp((std::fmod(cycle,1.)-.26)/.74,0.,1.);
+    const double eased=t*t*(3.-2.*t);
+    return cycle<1.?eased:1.-eased;
+  }
+  std::pair<double,double> handle(double time) const {
+    const double u=travel(time);
+    return {std::lerp(x,end_x,u),std::lerp(y,end_y,u)};
+  }
+  Rect rider(double time) const {
+    const auto [hand_x,hand_y]=handle(time);
+    return {hand_x-kPlayerWidth*.5,hand_y-.18,kPlayerWidth,kPlayerHeight};
+  }
+};
 class EngineGrid {
 public:
   EngineGrid(int width, int height)
@@ -740,6 +757,14 @@ public:
   std::vector<Rect> water_basins; // Scenery behind the walkable surfaces.
   std::vector<PulseHazard> pulses;
   std::vector<SwingVine> vines;
+  std::vector<CableTow> tows;
+  // A held grip indexes vines first, followed by tow handles. Attachment,
+  // kick-off, drop-through and dash buffering all use the same physics.
+  size_t grip_count() const { return vines.size()+tows.size(); }
+  bool on_tow(int grip) const { return grip>=int(vines.size())&&grip<int(grip_count()); }
+  Rect grip_body(size_t grip,double time) const {
+    return grip<vines.size()?vines[grip].rider(time):tows[grip-vines.size()].rider(time);
+  }
   std::vector<Gate> gates;
   std::vector<GrowingBridge> growth;
   uint64_t switch_flags = 0, goal_requires = 0, dash_lock = 0, dash_unlock = 0;
@@ -1444,8 +1469,7 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
   s.notice = std::max(0.0, s.notice - dt);
   p.vine_release_left=std::max(0.,p.vine_release_left-dt);
   if(p.vine>=0) {
-    const auto &vine=g.vines[size_t(p.vine)];
-    const Rect next=vine.rider(s.elapsed);
+    const Rect next=g.grip_body(size_t(p.vine),s.elapsed);
     const bool clear=ledge_clearance(g,next);
     const bool dash_can_launch=c.dash_pressed&&p.dash_available&&
       p.landing_dash_left<=dt&&!g.dash_locked();
@@ -1472,11 +1496,10 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
     return;
   if(!s.reference_movement&&p.vine<0&&!p.grounded&&!p.ledge&&p.dash_time_left<=0.&&
      p.vine_release_left<=0.&&c.jump_held&&!c.fast_fall) {
-    for(size_t i=0;i<g.vines.size();++i) {
-      const auto &vine=g.vines[i];
-      const auto next=vine.rider(s.elapsed);
+    for(size_t i=0;i<g.grip_count();++i) {
+      const auto next=g.grip_body(i,s.elapsed);
       if(std::abs(next.x-p.x)>.85||std::abs(next.y-p.y)>.85||!ledge_clearance(g,next))continue;
-      const auto previous=vine.rider(before_time);
+      const auto previous=g.grip_body(i,before_time);
       p.dash_link_left=0.;
       p.vine=int(i);p.x=next.x;p.y=next.y;
       p.vx=(next.x-previous.x)/dt;p.vy=(next.y-previous.y)/dt;

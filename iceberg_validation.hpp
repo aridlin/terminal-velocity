@@ -164,6 +164,22 @@ inline EngineGrid verified_room(int id,uint32_t seed,int district,bool expert=fa
   return recovery_room_for(candidate);
 }
 
+inline void add_crown_tow(EngineGrid &room) {
+  if(room.district!=5||room.generation_fallback==2||!room.tows.empty())return;
+  CableTow tow{};
+  switch(room.template_id) {
+  case 60:tow={55.,46.1,70.,34.8,7.6};break;
+  case 67:tow={47.,39.1,63.,32.8,7.2};break;
+  case 71:tow={79.,43.1,70.6,37.8,6.8};break;
+  default:return;
+  }
+  // Reject a route with even a partial obstruction, including an overhang
+  // on an alternate roof. The lower path is unchanged without a grab.
+  for(int i=0;i<=120;++i)
+    if(!ledge_clearance(room,tow.rider(tow.period*.5*i/120.)))return;
+  room.tows.push_back(tow);
+}
+
 inline void add_crown_exposed_ridge(EngineGrid &room) {
   if(room.district!=5||room.room_role!=iceberg::RoomRole::Traverse)return;
   const auto &layout=iceworld::pattern(room.template_id);

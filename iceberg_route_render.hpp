@@ -174,6 +174,7 @@
         [kind](const PulseHazard &hazard){return hazard.kind==kind;});
     };
     const bool has_vents=has_pulse(PulseKind::Steam);
+    if(!grid_.tows.empty())add_feature(tr("⊥ Wyciąg","⊥ Cable tow"),0xe3aa5e);
     if(!grid_.vines.empty())add_feature(tr("○ Pnącze","○ Swing vine"),0xbee984);
     if(has_pulse(PulseKind::Flytrap))add_feature(tr("▽/▲ Muchołówka","▽/▲ Flytrap"),0xebc676);
     if(has_pulse(PulseKind::Masonry))add_feature(tr("◇/▼ Gruz","◇/▼ Falling masonry"),0xec8a86);
@@ -262,6 +263,11 @@
           if(edge)tile='#';
         }
       }
+    }
+    for(const auto &tow:grid_.tows)for(int i=0;i<=24;++i) {
+      const double u=i/24.;
+      auto &cell=map[size_t(row(std::lerp(tow.y,tow.end_y,u)))][size_t(column(std::lerp(tow.x,tow.end_x,u)))];
+      if(cell==' ')cell='s';
     }
     for(const auto &strip:grid_.ice_strips) {
       auto &line=map[size_t(row(strip.top()))];
@@ -569,6 +575,10 @@
     if(has_slings)for(const auto &deck:grid_.platforms)if(deck.harbor_sling) {
       const auto r=deck.at(state_.elapsed);
       mark(r.x+r.w*.5,r.top(),deck.dx!=0.?"↔":"↕",0xe8b773);
+    }
+    for(const auto &tow:grid_.tows) {
+      const auto [x,y]=tow.handle(state_.elapsed);
+      mark(x,y,"⊥",0xe3aa5e);
     }
     for(const auto &vine:grid_.vines) {
       const auto [x,y]=vine.tip(state_.elapsed);

@@ -53,8 +53,14 @@
     const auto &view=state_.adventure;
     const auto &player=state_.player;
     if(view.notice_left>0&&!view.entry_notice)return view.notice;
+    if(grid_.on_tow(player.vine))return tr("Skok, by puścić uchwyt","Jump to leave the tow");
     if(player.vine>=0)return tr("Skok: puść pnącze","Jump: release vine");
     if(!view.prompt.empty())return view.prompt;
+    for(const auto &tow:grid_.tows) {
+      const auto [x,y]=tow.handle(state_.elapsed);
+      if(std::abs(player.x-x)<6.&&std::abs(player.y-y)<5.5)
+        return tr("Przytrzymaj skok, by złapać","Hold jump to grab the tow");
+    }
     for(const auto &vine:grid_.vines) {
       const auto [x,y]=vine.tip(state_.elapsed);
       if(std::abs(player.x-x)<7.&&std::abs(player.y-y)<5.5)
@@ -405,6 +411,8 @@
       for(size_t i=0;i<grid_.vines.size();++i)
         draw_swing_vine(grid_.vines[i],state_.player.vine==int(i));
     }
+    for(size_t i=0;i<grid_.tows.size();++i)
+      draw_crown_tow(grid_.tows[i],state_.player.vine==int(grid_.vines.size()+i));
     if(grid_.district==1)for(const auto &jet:grid_.air_fields) {
       if(jet.turbine) {
         draw_heatworks_turbine(jet);

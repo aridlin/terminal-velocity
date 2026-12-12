@@ -1,4 +1,53 @@
 // Shared cell art for exposed ice, shutter counterweights and the morning quay.
+  void draw_crown_tow(const CableTow &tow,bool held) {
+    const auto [x,y]=tow.handle(state_.elapsed);
+    const auto [a,low]=screen(tow.x,tow.y-3.);
+    const auto [b,high]=screen(tow.end_x,tow.end_y-3.);
+    const auto [grip,hand]=screen(x,y);
+    const int dir=a<b?1:-1;
+    const int span=std::max(1,std::abs(b-a));
+    if(std::max(a,b)+16<0||std::min(a,b)-16>=cols_)return;
+    const double u=tow.travel(state_.elapsed);
+    const uint32_t metal=0x657584,wire=0xa7b7c1,body=0x41536b;
+    const uint32_t amber=0xe3aa5e,lit=0xacf1cf;
+    // A projecting arm at each end keeps the rider clear of both pylons.
+    const auto &shelf=iceworld::pattern(grid_.template_id).optional.front();
+    const double upper=dir>0?shelf.x+1.:shelf.x+shelf.w-1.;
+    for(bool lower:{true,false}) {
+      const int head=lower?low:high;
+      const int hub=lower?a:b;
+      const auto [post,base]=screen(lower?tow.x-dir*2.:upper,lower?tow.y+4.9:shelf.y);
+      for(int sy=std::max(4,head);sy<base&&sy<rows_-3;++sy) {
+        const int d=sy-head;
+        structure_cell(post-1,sy,d%4?"│":"╞",metal,body);
+        structure_cell(post,sy,d%4?d%2?"╲":"╱":"═",0x748393,0x263953);
+        structure_cell(post+1,sy,d%4?"│":"╡",metal,body);
+        if(d>0&&d<=5)structure_cell(post+(lower?dir:-dir)*(6-d),sy,
+          lower==(dir>0)?"╱":"╲",metal);
+      }
+      for(int col=std::min(post,hub);col<=std::max(post,hub);++col) {
+        structure_cell(col,head-1,"▄",0x9ca8b5);
+        structure_cell(col,head,col%3?"═":"╪",metal,body);
+      }
+      const bool ready=lower?u==0.:u==1.;
+      structure_cell(post,head-2,"▪",ready?lit:amber,0x293449);
+      structure_cell(hub,head,"◉",amber,body);
+    }
+    const auto cable_y=[&](int i){return low+int(std::round(double(high-low)*i/span));};
+    for(int i=1;i<span;++i) {
+      const int sy=cable_y(i);
+      const bool slope=sy!=cable_y(i-1);
+      const char *part=slope?(dir>0?"╱":"╲"):"─";
+      structure_cell(a+dir*i,sy,part,wire);
+      structure_cell(a+dir*i,sy-1,part,metal);
+    }
+    const int carriage=cable_y(std::clamp((grip-a)*dir,0,span));
+    const auto light=held?lit:amber;
+    if(carriage>=4&&carriage<rows_-3)paint_text(carriage,grip-2,"╞◉╤◉╡",light);
+    for(int r=std::max(4,carriage+1);r<hand&&r<rows_-3;++r)paint_text(r,grip,"║",wire);
+    if(hand>=4&&hand<rows_-3)paint_text(hand,grip-2,"╰─┴─╯",light,true);
+  }
+
   void draw_crown_cradle(const MovingPlatform &platform,const Rect &deck) {
     const double row=aspect_*scale_,base_center=platform.base.x+platform.base.w*.5;
     const double deck_center=deck.x+deck.w*.5;
@@ -7,6 +56,13 @@
     if(platform.dx!=0.) {
       const double rail_y=platform.base.y-5*row;
       const double reach=std::abs(platform.dx)+3*scale_;
+      for(int side:{-1,1}) {
+        const auto [leg,cap]=screen(base_center+side*reach,rail_y);
+        for(int sy=cap+1;sy<rows_-3;++sy) {
+          structure_cell(leg,sy,(sy-cap)%5==0?"╫":"║",0x576680,0x293950);
+          structure_cell(leg+side,sy,(sy-cap)%2?"╲":"╱",0x4e6378);
+        }
+      }
       draw_scenery_pipe({{base_center-reach,rail_y},{base_center+reach,rail_y}},steel);
       world_art(base_center-reach,rail_y-row,{"▣"},steel);
       world_art(base_center+reach,rail_y-row,{"▣"},steel);
@@ -160,7 +216,10 @@
         auto [x,y]=grid_.route_points[i];
         if(i%3==0)mast(x-4,y+2);
         if(i%3==1)world_art(x-3,y+2,{"╲           ╱"," ╲         ╱","  ╲───╳───╱","   ╲     ╱","    ╲   ╱","     ╲ ╱"},d.shadow);
-        if(i%4==2)world_art(x-4,y-7,{"│          │","│ ╭──────╮ │","╰─┤ ▒▒▒▒ ├─╯","  │ ▒▒▒▒ │","  ╰──────╯"},d.stone);
+        if(i%4==2&&grid_.masonry_at(int(x),int(y))&&grid_.tows.empty()) {
+          const double row=aspect_*scale_;
+          world_art(x-3.,y-6*row,{"╭─────╮","│ ▥▥▥ │","╰──┬──╯","   ║","   ║","  ═╩═"},0x6a839c);
+        }
       }
       if(grid_.template_id==83) {
         world_art(160,10,{"                 ╱╲","              ╱──┴─╲","           ╱──────────╲","        ╭──┬──┬──┬──┬──╮","        │  │  │  │  │  │","        │  │  │  │  │  │","        ╰──┴──┴──┴──┴──╯","         ╲     ║     ╱","          ╲    ║    ╱","           ╲   ║   ╱"},d.stone);

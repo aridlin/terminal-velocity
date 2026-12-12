@@ -220,6 +220,45 @@ struct RoofRun {
     return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
   }
 };
+void test_crown_tows() {
+  for(int id:{60,67,71}) {
+    const double feet=id==60?51.:id==67?44.:48.;
+    RoofRun ride(id,id==60?54.5:id==67?46.5:78.5,feet);
+    auto &room=ride.grid;
+    require(room.tows.size()==1&&verify_route(room).complete,"the cable tow leaves the original Crown route open");
+    auto walk=ride;
+    walk.run(15,1);
+    require(!walk.grid.on_tow(walk.state.player.vine)&&walk.state.player.grounded,
+      "walking under a waiting handle keeps both feet on the roof");
+    ride.run(42,0,true);
+    require(room.on_tow(ride.state.player.vine),"a normal held jump catches the waiting tow");
+    auto drop=ride;
+    drop.stepper.advance(drop.state,drop.grid,{.fast_fall=true},1./120.);
+    drop.run(60);
+    require(drop.state.player.vine==-1&&drop.state.player.grounded&&drop.state.player.rect().bottom()==feet,
+      "down releases a tow and returns the rider to the roof");
+    auto dash=ride;
+    dash.run(1,1,false,true);
+    require(dash.state.player.vine==-1&&dash.state.player.dash_time_left>0.,"a charged dash exits the tow immediately");
+    ride.run(id==60?420:id==67?400:380);
+    require(room.on_tow(ride.state.player.vine)&&room.tows[0].travel(ride.state.elapsed)==1.,
+      "the tow carries an idle courier all the way to its upper stop");
+    if(id==60) {
+      ride.run(30,1,true);ride.run(112);
+      require(ride.landed(37,2),"the cable reaches the first frozen roof and its token");
+      ride.run(78,1,true);ride.run(10);ride.run(84,1,true);ride.run(80);
+      ride.run(48,1,true);ride.run(24,1,false,true);ride.run(55,-1);
+      require(ride.landed(28,4),"a jump off crumbling ice and a braked dash collect the last ridge tokens");
+    } else if(id==67) {
+      ride.run(62,1,true);ride.run(60);
+      require(ride.landed(35,1),"the skyline tow opens onto the first ridge");
+    } else {
+      ride.run(80,-1,true);ride.run(70,1);
+      require(ride.landed(40,1),"the reverse service line reaches the upwind roof");
+    }
+  }
+}
+
 void test_garden_pod_climb() {
   for(int id:{48,59}) {
     RoofRun garden(id,id==48?52.:50.,50);
@@ -466,6 +505,7 @@ int main() {
     test_estate_rooftops();
     test_archive_drawer_routes();
     test_garden_pod_climb();
+    test_crown_tows();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {
