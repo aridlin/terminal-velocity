@@ -59,8 +59,8 @@
     if(gesture){pixels[3][0]=skin;pixels[4][0]=0;}
     pixel_sprite(feet-4,x,pixels);
   }
-  void courier_sprite(int x,int feet,uint32_t coat) {
-    const auto &p=state_.player;const auto &v=state_.adventure;
+  void courier_sprite(int x,int feet,uint32_t coat,const GameState &actor,bool partner=false) {
+    const auto &p=actor.player;const auto &v=actor.adventure;
     uint32_t skin=0xe0b394,bag=(v.cosmetics&iceberg::SignalSatchel)?0xd47755:0x9b7864;
     if(grid_.adventure_level&&grid_.district>=0&&grid_.district<iceberg::DistrictCount) {
       const auto &market=iceberg::Markets[size_t(grid_.district)];
@@ -68,6 +68,10 @@
     }
     uint32_t boot=(v.cosmetics&iceberg::DockBoots)?0xa693d8:0xc1cbd0,leg=0x55616f;
     uint32_t body=p.can_dash()&&!grid_.dash_locked()?0xf5cd79:0x83c5ce;
+    if(partner) {
+      body=p.can_dash()&&!grid_.dash_locked()?0x81ddd8:0x6690b3;
+      bag=0x526fa1;boot=0xafd9ec;
+    }
     std::vector<std::array<uint32_t,4>> pixels{{0,coat,coat,0},{0,skin,0x51474b,0},
       {bag,body,body,0},{bag,body,body,skin},{0,leg,leg,0},{boot,0,boot,0}};
     if(p.ledge) {
@@ -94,14 +98,14 @@
       } else {
         pixels[4]={leg,leg,leg,leg};pixels[5]={boot,0,0,boot};
       }
-    } else if(state_.dust.life>.17&&state_.dust.strength>.25) {
+    } else if(actor.dust.life>.17&&actor.dust.strength>.25) {
       pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,0x51474b,0},
         {bag,body,body,skin},{leg,body,body,leg},{boot,0,0,boot}};
     } else if(std::abs(p.vx)>2) {
       // A stride covers two alternating footfalls. Use the same distance
       // accumulator as the footstep sounds so the boots plant on the beat.
-      const bool passing=state_.step_distance>kFootstepSpacing*.5;
-      if(state_.step_variant%2) {
+      const bool passing=actor.step_distance>kFootstepSpacing*.5;
+      if(actor.step_variant%2) {
         pixels[2][3]=skin;pixels[3][3]=0;
         if(passing){pixels[4]={boot,leg,leg,0};pixels[5]={0,0,boot,0};}
         else {pixels[4]={0,leg,leg,0};pixels[5]={boot,0,0,boot};}

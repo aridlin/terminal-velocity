@@ -120,7 +120,12 @@ public:
       if(cols<34||cols>160||rows<(cols>=56?20:24)||rows>60||payload.size()!=8+cols*rows*16)throw std::runtime_error("Invalid cell dimensions");
       cues|=(get(payload.data()+20)>>1)&511;district=int(get(payload.data()+20)>>24);
       frame.assign(rows,std::vector<Cell>(cols));size_t at=8;
-      for(auto &row:frame)for(auto &cell:row){cell.glyph=glyph(get(payload.data()+at));cell.rgb=get(payload.data()+at+4);cell.background=get(payload.data()+at+8);cell.bold=get(payload.data()+at+12)&1;at+=16;}
+      for(auto &row:frame)for(auto &cell:row) {
+        const auto code=get(payload.data()+at),style=get(payload.data()+at+12);
+        cell.glyph=glyph(code);cell.rgb=get(payload.data()+at+4);cell.background=get(payload.data()+at+8);
+        cell.unpack_style(code,at==8?style&1u:style);
+        at+=16;
+      }
       changed=true;
     }
     return changed;

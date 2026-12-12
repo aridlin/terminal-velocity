@@ -112,7 +112,7 @@ EMSCRIPTEN_KEEPALIVE void web_start(unsigned seed,int language,int muted) {
     web_cells.clear();web_cells.reserve(size_t(rows*cols*4));
     for(const auto &row:frame)for(const auto &cell:row) {
       web_cells.push_back(first_codepoint(cell.glyph));web_cells.push_back(cell_color(cell));
-      web_cells.push_back(cell_background(cell));web_cells.push_back(cell.bold?1:0);
+      web_cells.push_back(cell_background(cell));web_cells.push_back(cell.packed_style());
     }
     browser_frame(web_cells.data(),cols,rows);
   };

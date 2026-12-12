@@ -2351,6 +2351,22 @@ struct Cell {
   // SDL can also colour its material and its exposed rim independently.
   uint32_t material = 0;
   unsigned rim = 0;
+  // Preserve the four-word frame format. Plain cells retain the original
+  // bold bit. Terrain already encodes occupancy in its terminal fallback,
+  // so its style word can carry an exact 24-bit material and 8-bit rim.
+  uint32_t packed_style() const {
+    return material&&braille_mask?(material<<8)|(rim&255u):uint32_t(bold);
+  }
+  void unpack_style(uint32_t code,uint32_t style) {
+    bold=style==1;material=rim=braille_mask=0;
+    if(style<256)return;
+    if(code>=0x2801&&code<=0x28ff)braille_mask=code-0x2800;
+    else if(code==U'▔')braille_mask=255;
+    else if(code==U'▆')braille_mask=246;
+    else if(code==U'▄')braille_mask=228;
+    else if(code==U'▂')braille_mask=192;
+    if(braille_mask){material=style>>8;rim=style&braille_mask;}
+  }
 };
 using CellFrame = std::vector<std::vector<Cell>>;
 std::function<void(const CellFrame &)> cell_frame_sink;
@@ -2457,8 +2473,8 @@ std::string ansi_for(Color c, bool, bool bold) {
 class RenderGrid {
 public:
   RenderGrid(const EngineGrid &grid, const GameState &state, int rows, int cols,
-             double aspect)
-      : grid_(grid), state_(state), rows_(std::max(1, rows)),
+             double aspect,const GameState *partner=nullptr)
+      : grid_(grid), state_(state), partner_(partner), rows_(std::max(1, rows)),
         cols_(std::max(1, cols)), aspect_(aspect), scale_(grid.adventure_level?.40:kWorldUnitsPerRenderCol),
         play_rows_(std::max(1, rows - 7)) {
     buffer_.assign(rows_, std::vector<Cell>(cols_));
@@ -2637,6 +2653,7 @@ private:
 #include "iceberg_render.hpp"
   const EngineGrid &grid_;
   const GameState &state_;
+  const GameState *partner_;
   int rows_, cols_;
   double aspect_,scale_;
   int play_rows_;

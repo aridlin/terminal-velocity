@@ -71,10 +71,25 @@ let browserStorageWritable=false;
 let cellPixels=10;
 let stageWidth=0,stageHeight=0,canvasFit=null;
 const colour=n=>'#'+n.toString(16).padStart(6,'0');
-function tile(code,fg,bg,bold){
- const key=[code,fg,bg,bold].join(':');if(tiles.has(key))return tiles.get(key);
+function tile(code,fg,bg,style){
+ const key=[code,fg,bg,style].join(':');if(tiles.has(key))return tiles.get(key);
  const c=document.createElement('canvas');c.width=cellPixels;c.height=cellPixels*2;const p=c.getContext('2d');p.scale(cellPixels/10,cellPixels/10);p.fillStyle=colour(bg);p.fillRect(0,0,10,20);p.fillStyle=colour(fg);
- if(code>=0x2581&&code<=0x2588){const h=Math.floor(20*(code-0x2580)/8);p.fillRect(0,20-h,10,h);}
+ // Match the native two-by-four terrain raster at integer pixel edges.
+ // Ordinary text and frames from older servers use only the bold bit.
+ const material=style>>>8;
+ const mask=code>=0x2801&&code<=0x28ff?code-0x2800:
+  code===0x2594?255:code===0x2586?246:code===0x2584?228:code===0x2582?192:0;
+ if(material&&mask){
+  const rim=style&mask,dots=[[1,8],[2,16],[4,32],[64,128]];
+  p.setTransform(1,0,0,1,0,0);
+  for(let y=0;y<4;y++)for(let x=0;x<2;x++){
+   const bit=dots[y][x];if(!(mask&bit))continue;
+   const left=Math.floor(x*c.width/2),top=Math.floor(y*c.height/4);
+   p.fillStyle=colour(rim&bit?fg:material);
+   p.fillRect(left,top,Math.floor((x+1)*c.width/2)-left,Math.floor((y+1)*c.height/4)-top);
+  }
+ }
+ else if(code>=0x2581&&code<=0x2588){const h=Math.floor(20*(code-0x2580)/8);p.fillRect(0,20-h,10,h);}
  else if(code===0x2580)p.fillRect(0,0,10,10);
  else if(code>=0x2589&&code<=0x258f)p.fillRect(0,0,Math.floor(10*(0x2590-code)/8),20);
  else if(code===0x2590)p.fillRect(5,0,5,20);
@@ -83,7 +98,7 @@ function tile(code,fg,bg,bold){
  else if(code>=0x2591&&code<=0x2593){for(let y=0;y<20;y+=2)for(let x=0;x<10;x+=2)if((x/2+y/2*3)%4<code-0x2590)p.fillRect(x,y,1,1);}
  else if(code>=0x2596&&code<=0x259f){const mask=[4,8,1,13,9,7,11,2,6,14][code-0x2596];for(let y=0;y<2;y++)for(let x=0;x<2;x++)if(mask&(1<<(y*2+x)))p.fillRect(x*5,y*10,5,10);}
  else if(code>=0x2800&&code<=0x28ff){const dots=[[1,8],[2,16],[4,32],[64,128]];for(let y=0;y<4;y++)for(let x=0;x<2;x++)if((code-0x2800)&dots[y][x])p.fillRect(x*5+1,y*5+1,2,2);}
- else{p.font=(bold?'bold ':'')+'17px Cell,monospace';p.textBaseline='alphabetic';p.fillText(String.fromCodePoint(code),0,16,10);}
+ else{p.font=(style&1?'bold ':'')+'17px Cell,monospace';p.textBaseline='alphabetic';p.fillText(String.fromCodePoint(code),0,16,10);}
  const cacheLimit=Math.max(512,Math.floor(24*1024*1024/(cellPixels*cellPixels*8)));
  if(tiles.size>cacheLimit)tiles.clear();tiles.set(key,c);return c;
 }

@@ -25,10 +25,19 @@ int main(int argc,char **argv) {
       SDL_Rect area{0,0,w,h};assert(SDL_RenderReadPixels(ren,&area,SDL_PIXELFORMAT_ARGB8888,data.data(),w*4)==0);
       return data;
     };
+    Cell legacy;
+    legacy.unpack_style('A',1);
+    assert(legacy.bold&&!legacy.material&&!legacy.braille_mask);
+    legacy.unpack_style(0x28ff,0);
+    assert(!legacy.bold&&!legacy.material&&!legacy.braille_mask);
     // Exhaust both flat and irregular silhouettes at an odd cell size.
     for(unsigned mask=1;mask<=255;++mask) {
       auto tile=braille_cell(mask,Color::Player);
       tile.rgb=0xf2e5ad;tile.material=0x456273;tile.rim=mask&0x24;
+      const uint32_t code=mask==255?U'▔':mask==246?U'▆':mask==228?U'▄':mask==192?U'▂':0x2800+mask;
+      Cell decoded;
+      decoded.unpack_style(code,tile.packed_style());
+      assert(decoded.material==tile.material&&decoded.braille_mask==mask&&decoded.rim==tile.rim);
       color({0,0,0});SDL_RenderClear(ren);
       font.cell(tile,0,0,11,22);
       Uint32 data[22][11];SDL_Rect area{0,0,11,22};

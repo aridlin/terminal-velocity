@@ -14,6 +14,33 @@ int main(){
   check(!m->players[0]->state.journal&&!m->players[1]->state.journal);
   m->connected[1]=false;const auto before=m->clock;m->step({});check(m->clock==before);m->connected[1]=true;
  }
+ {
+  auto &self=*coop.players[0];
+  auto partner=self.state;
+  partner.player.x+=6.;
+  auto render=[&](const GameState *other) {
+    CellFrame frame;
+    cell_frame_sink=[&](const CellFrame &drawn){frame=drawn;};
+    RenderGrid(self.grid,self.state,34,110,2.,other).draw();
+    cell_frame_sink={};
+    return frame;
+  };
+  auto positions=[](const CellFrame &frame,uint32_t ink) {
+    std::vector<int> result;
+    for(size_t y=4;y+3<frame.size();++y)for(size_t x=0;x<frame[y].size();++x)
+      if(frame[y][x].rgb==ink||frame[y][x].background==ink)result.push_back(int(y*110+x));
+    return result;
+  };
+  const auto solo=render(nullptr),together=render(&partner);
+  check(positions(solo,0x55b8cc).empty()&&!positions(together,0x55b8cc).empty());
+  check(!positions(together,0x526fa1).empty());
+  partner.player.facing*=-1;
+  check(positions(together,0x526fa1)!=positions(render(&partner),0x526fa1));
+  check(positions(render(&self.state),0x55b8cc).empty());
+  self.state.adventure.map=self.state.adventure.map_room=true;
+  check(positions(render(&partner),0x55b8cc).empty());
+  self.state.adventure.map=self.state.adventure.map_room=false;
+ }
  coop.players[0]->grid.switch_flags=1;coop.step({});check(coop.players[1]->grid.switch_flags&1);
  coop.players[0]->state.won=true;coop.step({});check(coop.progress[0]==0&&coop.progress[1]==0);
  race.players[0]->state.won=true;race.step({});check(race.progress[0]==1&&race.progress[1]==0);

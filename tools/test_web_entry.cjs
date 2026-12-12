@@ -429,6 +429,27 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(frameWork,{mutations:0,reusesBuffer:true,layoutReads:0},
      'steady gameplay reuses frame storage and canvas dimensions and leaves controls alone');
     console.log('PASS steady browser animation reuses its framebuffer and canvas fit');
+    const terrain=await page.evaluate(()=>{
+     const dots=[[1,8],[2,16],[4,32],[64,128]];
+     let seen=0;
+     for(let i=3;i<previous.length;i+=4)if(previous[i]>>>8)seen++;
+     for(const mask of [1,9,37,63,128,192,228,246,255]){
+      const code=({192:0x2582,228:0x2584,246:0x2586,255:0x2594})[mask]||0x2800+mask;
+      const rim=mask&0x69;
+      const image=tile(code,0xffdb94,0x101923,(0x456273<<8)|rim);
+      const {width:w,height:h}=image;
+      const pixels=image.getContext('2d').getImageData(0,0,w,h).data;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+       const bit=dots[Math.ceil((y+1)*4/h)-1][Math.ceil((x+1)*2/w)-1];
+       const offset=(y*w+x)*4;
+       const rgb=(pixels[offset]<<16)|(pixels[offset+1]<<8)|pixels[offset+2];
+       if(rgb!==(rim&bit?0xffdb94:mask&bit?0x456273:0x101923))return {mask,x,y,rgb};
+      }
+     }
+     return seen>0;
+    });
+    assert.equal(terrain,true,'live terrain includes material data and partial ledges preserve every sample');
+    console.log('PASS browser terrain separates exposed rims, interior material and open space');
     await page.keyboard.down('d');await page.keyboard.down('ArrowRight');
     await page.keyboard.up('d');
     assert.ok(await page.evaluate(()=>held&(1<<1)),'right remains held through the other physical key');

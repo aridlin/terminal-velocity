@@ -48,20 +48,10 @@ int main(int argc,char **argv) {
       const int cols=p.last_columns,rows=p.last_rows;
       CellFrame frame;
       cell_frame_sink=[&](const CellFrame &f){frame=f;};
-      RenderGrid(p.grid,p.state,rows,cols,2).draw();cell_frame_sink={};
-      // Render the other courier as a solid, colored silhouette, including co-op waiting.
-      if(match.connected[1-slot]&&match.same_room()&&!p.state.adventure.map&&!p.state.adventure.inspecting&&!p.state.journal) {
-        const auto &other=match.players[1-slot]->state.player;
-        int x=int(std::floor((other.x-p.state.camera_x)/.4));
-        int y=4+int(std::floor((other.y-p.state.camera_y)/.8));
-
-        for(int dy=0;dy<3;++dy)for(int dx=0;dx<3;++dx)if(y+dy>=4&&y+dy<rows-3&&x+dx>=0&&x+dx<cols){
-          static const std::string pixels[3][3]={{"▄","█","▄"},{"█","█","█"},{"▌"," ","▐"}};
-          frame[y+dy][x+dx].glyph=pixels[dy][dx];frame[y+dy][x+dx].rgb=slot?0xffb78e:0x81ddd8;
-        }
-      }
+      const auto *partner=match.connected[1-slot]&&match.same_room()?&match.players[1-slot]->state:nullptr;
+      RenderGrid(p.grid,p.state,rows,cols,2,partner).draw();cell_frame_sink={};
       auto label=[&](int row,const std::string &text){
-        for(auto &cell:frame[row]){cell.glyph=" ";cell.background=0x101923;}
+        for(auto &cell:frame[row])cell={" ",Color::Text,false,false,0,0,0x101923};
         int col=1;
         for(size_t n=0;n<text.size()&&col<cols-1;) {
           const unsigned char b=text[n];const size_t length=b<128?1:b<224?2:b<240?3:4;
@@ -94,7 +84,7 @@ int main(int argc,char **argv) {
       for(auto &row:frame)for(auto &cell:row) {
         auto &s=cell.glyph;uint32_t cp=s.empty()?32:static_cast<unsigned char>(s[0]);
         if(cp>=128){const int n=cp<224?2:cp<240?3:4;cp&=(1u<<(7-n))-1;for(int j=1;j<n&&j<int(s.size());++j)cp=(cp<<6)|(static_cast<unsigned char>(s[j])&63);}
-        put(cp);put(cell_color(cell));put(cell_background(cell));put((cell.bold?1u:0u)|(first_cell?metadata:0));first_cell=false;
+        put(cp);put(cell_color(cell));put(cell_background(cell));put(first_cell?(metadata|uint32_t(cell.bold)):cell.packed_style());first_cell=false;
       }
       std::string header;
       for(uint32_t value:{uint32_t(slot),uint32_t(bytes.size())})for(int n=0;n<4;++n){header+=char(value&255);value>>=8;}

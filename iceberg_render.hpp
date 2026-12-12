@@ -585,10 +585,16 @@
     draw_machinery_reaction();
     draw_water_splash();
     if(grid_.template_id==iceberg::CrownSentinel)draw_crown_sentinel();
-    // A small readable courier silhouette, with a scarf that follows motion.
+    // Compose both couriers in world space before foreground rails and UI.
+    // The local courier keeps priority when the two land on the same spot.
+    if(partner_) {
+      const auto &other=partner_->player;
+      const auto [x,y]=screen(other.x,other.y+kPlayerHeight-.001);
+      courier_sprite(x,y+1,0x55b8cc,*partner_,true);
+    }
     const auto &p=state_.player;
     auto [px,feet]=screen(p.x,p.y+kPlayerHeight-.001);++feet;
-    courier_sprite(px,feet,courier_cap());
+    courier_sprite(px,feet,courier_cap(),state_);
     draw_ferry_foreground();
     if(grid_.dash_locked()){world_text(p.x+.5,p.y-.8,"╭─╮",d.accent);world_text(p.x+.5,p.y,"╰↑╯",d.accent);}
     if(state_.adventure.pickup_left>0) {
