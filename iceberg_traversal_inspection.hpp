@@ -52,8 +52,8 @@ inline constexpr TraversalInspection TowGuide{
    "Hold Jump beneath the handle. At the top, press Jump again toward the ice. Press Down to let go."},iceberg::TraversalStudy::CableTow};
 inline constexpr TraversalInspection SwingVineGuide{
   {"Pnącze do huśtania","Swing vine"},
-  {"Przytrzymaj skok, gdy zbliżasz się do końca pnącza. Kiedy wahadło niesie cię w stronę półki, naciśnij skok ponownie, by się odbić.",
-   "Hold Jump as you approach the vine tip to catch it. When the swing takes you toward the landing, press Jump again to launch."},iceberg::TraversalStudy::Vine};
+  {"Przytrzymaj skok, gdy zbliżasz się do końca pnącza. Puść kierunek. Steruj zgodnie z ruchem, by przyspieszyć, lub przeciwnie, by zwolnić. Skocz ponownie, by się odbić.",
+   "Hold Jump as you approach the vine tip to catch it. Release direction, then steer with the swing to speed up or against it to brake. Press Jump again to launch."},iceberg::TraversalStudy::Vine};
 inline constexpr TraversalInspection Flytrap{
   {"Muchołówka","Flytrap"},
   {"Liście drżą przed zatrzaśnięciem. Przeskocz nad nimi po ugryzieniu, kiedy roślina znów spokojnie się otworzy.",
@@ -155,7 +155,7 @@ inline const TraversalInspection *nearby_traversal_inspection(const EngineGrid &
     consider({tow.end_x,tow.end_y,0.,0.},TowGuide);
   }
   for(const auto &vine:room.vines) {
-    const auto [tip_x,tip_y]=vine.tip(state.elapsed);
+    const auto [tip_x,tip_y]=vine.tip(state.vine_time());
     consider({tip_x,tip_y,0.,0.},SwingVineGuide);
     const double reach=vine.length*std::sin(SwingVine::MaxAngle);
     const double height=vine.y+vine.length*std::cos(SwingVine::MaxAngle);

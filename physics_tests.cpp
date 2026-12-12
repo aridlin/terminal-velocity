@@ -432,6 +432,19 @@ int main() {
       check(approach.player.ledge && approach.player.ledge->side == side,
             "falling toward a clear ledge catches it from either side");
       const auto hanging = approach;
+      auto shortfall = hanging;
+      shortfall.player.ledge.reset();
+      shortfall.player.x -= side*.29;
+      shortfall.player.vy = 4;
+      shortfall.player.dash_available = false;
+      auto missed = shortfall;
+      world_step(missed, adventure, toward, 1./120);
+      Controls reach = toward;
+      reach.jump_held = true;
+      world_step(shortfall, adventure, reach, 1./120);
+      check(!missed.player.ledge && shortfall.player.ledge &&
+            std::abs(shortfall.player.x-hanging.player.x)<.001 && !shortfall.player.dash_available,
+            "holding jump saves a short dash from either side without refreshing it");
       auto tapped = hanging;
       Controls down_tap = toward;
       down_tap.fast_fall_pressed = true;

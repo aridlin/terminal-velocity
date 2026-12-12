@@ -44,7 +44,7 @@ Domyślne wejście linuksowe używa zdarzeń naciśnięcia i zwolnienia klawiszy
 | Klawisz | Działanie |
 | --- | --- |
 | A/D lub lewo/prawo | Ruch |
-| Spacja, W lub góra | Skok; przytrzymanie zwiększa wysokość |
+| Spacja, W lub góra | Przytrzymaj, by skoczyć wyżej lub sięgnąć do krawędzi po zrywie. Na pnączu puść kierunek, potem steruj zgodnie lub przeciwnie do ruchu i skocz ponownie. |
 | X lub Shift + kierunek | Zryw |
 | S/dół | W biegu na stałym podłożu rozpocznij ślizg. Skocz w trakcie ślizgu, by zachować prędkość. W powietrzu szybko opadnij, na ruchomej platformie zeskocz w dół. |
 | E/F | Rozmowa, obsługa maszyny, zabranie przedmiotu zadania |

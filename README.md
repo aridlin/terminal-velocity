@@ -44,7 +44,7 @@ SSH: `ssh -t gra@prol.aridlin.pl`. Play as a guest or sign in with your website 
 | Key | Action |
 | --- | --- |
 | A/D or left/right | Move |
-| Space, W or up | Jump; hold for height |
+| Space, W or up | Jump. Hold for height or reach toward a ledge after a dash. On a vine, release direction and steer with or against the swing, then jump to launch. |
 | X or Shift + direction | Dash |
 | S/down | Tap at speed on solid ground to slide. Jump during the slide to carry speed. Fast fall in the air or drop through a moving platform. |
 | E/F | Talk, operate machinery, collect a task object |

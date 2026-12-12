@@ -15,6 +15,23 @@ void test_garden_vine_and_flytrap() {
   Controls jump{.move=1,.jump_held=true,.jump_pressed=true};
   for(int i=0;i<23;++i){world_step(run,room,jump,dt);jump.jump_pressed=false;}
   require(run.player.vine==0,"a held jump catches the vine just past the edge of the terrace");
+  auto pump=run,brake=run,coast=run;
+  for(auto *r:{&pump,&brake,&coast})world_step(*r,room,{},dt);
+  for(int i=0;i<42;++i) {
+    world_step(pump,room,{.move=pump.player.vx>0.?1:-1},dt);
+    world_step(brake,room,{.move=brake.player.vx>0.?-1:1},dt);
+    world_step(coast,room,{},dt);
+  }
+  require(pump.vine_time()>coast.elapsed+.09&&brake.vine_time()<coast.elapsed-.08&&
+          coast.vine_time()==coast.elapsed&&pump.elapsed==brake.elapsed,
+          "pumping and braking change swing timing without moving the trap clock");
+  const auto grip=room.vines.front().rider(pump.vine_time());
+  require(std::abs(grip.x-pump.player.x)<.001&&std::abs(grip.y-pump.player.y)<.001,
+          "the courier stays on the accelerated vine");
+  const double boosted=pump.player.vx;
+  world_step(pump,room,{.jump_held=true,.jump_pressed=true},dt);
+  require(pump.player.vine<0&&std::abs(pump.player.vx-boosted)<.5&&std::abs(boosted)>7.,
+          "launch carries the pumped speed");
   auto charged=run;
   world_step(charged,room,{.move=1,.dash_pressed=true},dt);
   require(charged.player.vine<0&&!charged.player.dash_available&&charged.player.dash_time_left>0.,

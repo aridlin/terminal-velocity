@@ -581,7 +581,7 @@
       mark(x,y,"⊥",0xe3aa5e);
     }
     for(const auto &vine:grid_.vines) {
-      const auto [x,y]=vine.tip(state_.elapsed);
+      const auto [x,y]=vine.tip(state_.vine_time());
       mark(x,y,"○",0xbee984);
     }
     for(const auto &spring:grid_.springs)

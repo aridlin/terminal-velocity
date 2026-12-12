@@ -409,6 +409,10 @@ struct GameState {
   double moment_left = 0;
   bool ssh = false, ssh_basic = false;
   double elapsed = 0, notice = 0;
+  // Only the vine changes phase. Cable tows and timed traps keep world time.
+  double swing_offset = 0, swing_rate = 1;
+  int grip_entry_move = 0;
+  double vine_time() const { return elapsed + swing_offset; }
   bool menu = false, paused = false, journal = false, debug = false;
   int sweets_count() const {
     return std::count(collected.begin(), collected.end(), true);
@@ -1120,9 +1124,14 @@ void catch_ledge(Player &player, const EngineGrid &grid, const Controls &control
       controls.fast_fall || player.wall_lock_left > 0. || player.ledge_lock_left > 0.) return;
   const int side = controls.move;
   const double hand_x = side > 0 ? player.rect().right() : player.x;
-  const Ledge ledge{int(std::floor(hand_x + side*.08)),int(std::floor(player.y+.95)),side};
-  if (ledge.row - player.y < .15 || std::abs(ledge.edge()-hand_x) > .08 ||
+  // Reach for a save after spending the dash. Never pull through a hazard.
+  const double reach = controls.jump_held && !player.dash_available ? .36 : .08;
+  const Ledge ledge{int(std::floor(hand_x + side*reach)),int(std::floor(player.y+.95)),side};
+  if (ledge.row - player.y < .15 || std::abs(ledge.edge()-hand_x) > reach ||
       !climbable_ledge(grid,ledge)) return;
+  if (std::abs(ledge.edge()-hand_x) > .08 &&
+      !ledge_clearance(grid,{std::min(player.x,ledge.hang_x()),player.y,
+                             kPlayerWidth+std::abs(player.x-ledge.hang_x()),kPlayerHeight})) return;
   player.dash_link_left = 0.;
   player.ledge = ledge;
   player.x = ledge.hang_x();
@@ -1514,7 +1523,16 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
   s.notice = std::max(0.0, s.notice - dt);
   p.vine_release_left=std::max(0.,p.vine_release_left-dt);
   if(p.vine>=0) {
-    const Rect next=g.grip_body(size_t(p.vine),s.elapsed);
+    const bool vine = size_t(p.vine) < g.vines.size();
+    if (vine) {
+      // Ignore the approach key until it changes so an ordinary catch coasts.
+      if (c.move != s.grip_entry_move) s.grip_entry_move = 0;
+      const int steer = s.grip_entry_move ? 0 : c.move;
+      const double target = !steer ? 1. : steer*p.vx > 0. ? 1.45 : .60;
+      s.swing_rate += clamp(target-s.swing_rate,-2.5*dt,2.5*dt);
+      s.swing_offset += dt*(s.swing_rate-1.);
+    }
+    const Rect next=g.grip_body(size_t(p.vine),vine?s.vine_time():s.elapsed);
     const bool clear=ledge_clearance(g,next);
     const bool dash_can_launch=c.dash_pressed&&p.dash_available&&
       p.landing_dash_left<=dt&&!g.dash_locked();
@@ -1542,9 +1560,12 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
   if(!s.reference_movement&&p.vine<0&&!p.grounded&&!p.ledge&&p.dash_time_left<=0.&&
      p.vine_release_left<=0.&&c.jump_held&&!c.fast_fall) {
     for(size_t i=0;i<g.grip_count();++i) {
-      const auto next=g.grip_body(i,s.elapsed);
+      const double offset=i<g.vines.size()?s.swing_offset:0.;
+      const auto next=g.grip_body(i,s.elapsed+offset);
       if(std::abs(next.x-p.x)>.85||std::abs(next.y-p.y)>.85||!ledge_clearance(g,next))continue;
-      const auto previous=g.grip_body(i,before_time);
+      const auto previous=g.grip_body(i,before_time+offset);
+      s.grip_entry_move=c.move;
+      s.swing_rate=1.;
       p.dash_link_left=0.;
       p.vine=int(i);p.x=next.x;p.y=next.y;
       p.vx=(next.x-previous.x)/dt;p.vy=(next.y-previous.y)/dt;

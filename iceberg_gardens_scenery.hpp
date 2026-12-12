@@ -1,6 +1,6 @@
 // RenderGrid members. Glass, irrigation and rootwork share the world camera.
   void draw_swing_vine(const SwingVine &vine,bool held) {
-    const auto [x,y]=vine.tip(state_.elapsed);
+    const auto [x,y]=vine.tip(state_.vine_time());
     const auto [pivot,top]=screen(vine.x,vine.y);
     const auto [tip,bottom]=screen(x,y);
     const auto &beds=iceworld::pattern(grid_.template_id).optional;

@@ -62,7 +62,7 @@
         return tr("Przytrzymaj skok, by złapać","Hold jump to grab the tow");
     }
     for(const auto &vine:grid_.vines) {
-      const auto [x,y]=vine.tip(state_.elapsed);
+      const auto [x,y]=vine.tip(state_.vine_time());
       if(std::abs(player.x-x)<7.&&std::abs(player.y-y)<5.5)
         return tr("Przytrzymaj skok, by złapać","Hold jump to grab vine");
     }
