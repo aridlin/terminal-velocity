@@ -1682,8 +1682,12 @@ const server=http.createServer((req,res)=>{
   assert.ok(swipeStart.overflow>0,'the short viewport needs a scrollable toolbar');
   const swipeSession=await mobile.newCDPSession(page);
   await swipeSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:swipeStart.x,y:swipeStart.y}]});
-  for(let i=1;i<=12;i++){
-   await swipeSession.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeStart.x-i*12,y:swipeStart.y}]});
+  // The multiplayer actions widen the toolbar. Cover the measured distance
+  // plus touch slop without depending on momentum after the finger lifts.
+  const swipeDistance=Math.min(swipeStart.x-12,swipeStart.overflow+40);
+  const steps=Math.ceil(swipeDistance/12);
+  for(let i=1;i<=steps;i++){
+   await swipeSession.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeStart.x-i*swipeDistance/steps,y:swipeStart.y}]});
    await page.evaluate(()=>new Promise(requestAnimationFrame));
   }
   await swipeSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
