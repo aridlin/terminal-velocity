@@ -167,6 +167,30 @@ public:
     if(c.glyph.empty()||c.glyph==" ")return;
     uint32_t rgb=cell_color(c);
     RGBA fg{Uint8(rgb>>16),Uint8(rgb>>8),Uint8(rgb),255};
+    if(c.material&&c.braille_mask) {
+      const auto m=c.material;
+      const RGBA stone{Uint8(m>>16),Uint8(m>>8),Uint8(m),255};
+      // Use integer boundaries shared by adjoining samples. Batch equal
+      // columns on long runs of floor, including at odd cell widths.
+      auto identical=[](unsigned mask) {
+        return (mask&0x47)==(((mask&0x38)>>3)|((mask&0x80)>>1));
+      };
+      const bool flat=identical(c.braille_mask)&&identical(c.rim);
+      const int columns=flat?1:2;
+      for(int col=0;col<columns;++col) {
+        int left=col*cell_w/columns,width=(col+1)*cell_w/columns-left;
+        for(int r=0;r<4;) {
+          unsigned bit=braille_dot(col,r);
+          if(!(c.braille_mask&bit)){++r;continue;}
+          bool bright=c.rim&bit;
+          int top=r*cell_h/4;
+          ++r;
+          while(r<4&&(c.braille_mask&braille_dot(col,r))&&bool(c.rim&braille_dot(col,r))==bright)++r;
+          box(x+left,y+top,width,r*cell_h/4-top,bright?fg:stone);
+        }
+      }
+      return;
+    }
     if(c.glyph=="█"){box(x,y,cell_w,cell_h,fg);return;}
     auto codepoints=utf8(c.glyph);
     if(codepoints.empty())return;

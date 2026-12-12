@@ -4,10 +4,10 @@
     const auto &a=p.path[p.path.size()/2];
     int motif=grid_.template_id>=420?grid_.template_id-414:grid_.template_id-400;
     static const std::vector<std::vector<std::string>> art{
-      {"╲   ║    ║    ║    ║   ╱"," ╲══╩════╩════╩════╩══╱","  ╲  ○   ○   ○   ○   ╱","   ╲________________╱"},
-      {"      ╭─────────╮","      │ ▯ ▯ ▯ ▯ │","  ╭───┴─────────┴──╮","∿∿╲═══╤══════╤════╱∿∿","      ║      ║"},
+      {},
+      {},
       {"       ╱╲══════════════╗","      ╱╳ ╲             ║","     ╱ ╳  ╲            │","    ╱  ╳   ╲          ╱╲","   ╱   ╳    ╲        ▐▣▣▌","══╧════╧═════╧════════════"},
-      {"╲ ○  ○  ○ ╲    ╱ ○  ○ ╱"," ╲         ╲  ╱      ╱","  ╲_________╲╱______╱","   ∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿"},
+      {},
       {"╔════════════════════╗","║ ▣  ▣  ▣  ▣  ▣  ▣   ║","╠═════╤────────╤═════╣","║     │ ╱────╲ │     ║","║     ││ ∿∿∿∿ ││     ║","╚═════╧╧══════╧╧═════╝"},
       {"╭────────╮ ╭────────╮","│ ▥▥▥▥▥▥ │ │ ▥▥▥▥▥▥ │","╰────────╯ ╰────────╯","══◉══◉══◉══◉══◉══◉══"},
       {"╔══════════════════╗","║ ╭──────────────╮ ║","║ │ ░▒▓▓▒░░▒▓▓▒░ │ ║","║ │ ░▒▓▓▒░░▒▓▓▒░ │ ║","║ ╰──────────────╯ ║","╚═══╤════════╤═════╝","    ║        ║"},
@@ -17,16 +17,6 @@
       {"╭───────╮         ╭───────╮","│ ▤ ▤ ▤ │═════════│ ▤ ▤ ▤ │","╰───╥───╯         ╰───╥───╯","    ╠╣                ╠╣","    ╠╣                ╠╣","════╩╩════════════════╩╩══"},
       {"          ∿","       ╭────╮","    ╭──┤    ├╮   ▄▄","════╧══╧════╧╧═══▀▀════","   ║               ║"}
     };
-    if(motif>=0&&motif<int(art.size()))world_art(a.x-1,a.y-double(art[size_t(motif)].size())*aspect_*scale_-.7,art[size_t(motif)],d.stone);
-    for(const auto &platform:grid_.platforms) {
-      if(platform.pressure_piston)continue;
-      auto deck=platform.at(state_.elapsed);
-      world_art(deck.x+1,deck.y+.8,{"╲__________╱","  ∿∿∿∿∿∿∿∿"},d.shadow);
-    }
-    for(size_t i=0;i<p.path.size();++i)if(p.path[i].kind=='p') {
-      const auto &pad=p.path[i];
-      world_art(pad.x+1,pad.y+1.7,grid_.district==0?
-        std::vector<std::string>{"╥────────╥","║ ╲    ╱ ║","║  ╲  ╱  ║","║   ╳    ║"}:
-        std::vector<std::string>{"╠════════╣","║  ║  ║  ║","╚══╩══╩══╝"},d.shadow);
-    }
+    if(motif>=0&&motif<int(art.size())&&!art[size_t(motif)].empty())
+      world_art(a.x,a.y-double(art[size_t(motif)].size())*aspect_*scale_,art[size_t(motif)],d.stone);
   }

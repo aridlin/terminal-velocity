@@ -10,6 +10,20 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    for(int id:{4,400,402,403,508}) {
+      auto yard=iceworld::build_room(id,73,0);
+      auto shot=new_state(yard);
+      shot.camera_x=yard.width()*.5-22;shot.camera_y=31;
+      RenderGrid(yard,shot,34,110,2.).draw();
+      int paint=0,rims=0;
+      for(const auto &row:frame)for(const auto &cell:row) {
+        paint+=cell.background==0x472d30;
+        rims+=cell.material&&cell.rim&&!(cell.rim&~cell.braille_mask);
+      }
+      ui_check(paint>8&&rims>8,"dry dock hulls remain behind the sampled playable rims");
+    }
+  }
+  {
     auto route=iceworld::build_harbor_mission(0);
     auto shot=new_state(route);
     shot.camera_x=10.;shot.camera_y=34.;

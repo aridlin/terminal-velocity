@@ -393,8 +393,6 @@
         draw_scenery_pipe({{54,48.5},{54,36},{80,36},{80,33.6},{104,33.6},{104,42.5}},0x61757a);
         draw_scenery_pipe({{112,42.6},{112,34.4},{139,34.4},{139,39.5}},0x516a71);
         world_art(74,45-6*aspect_*scale_,{" ╱▔▔╲╱▔▔╲╱▔▔╲╱▔▔╲","│                 │","│  ♧  ▰  ♧  ▰    │","├─────────────────┤","│  ╲    ╱ ╲    ╱  │","╰───╲──╱───╲──╱───╯"},d.stone);
-      } else if(id==508) {
-        world_art(90,47-8*aspect_*scale_,{"                ┃","          ╭─────┼─────╮","          │ ▣▣  ┃  ▣▣ │","     ╭────┴─────┻─────┴────╮","     │  ○  ○  ○  ○  ○  ○   │","  ╲══╧═════════════════════╧══╱","   ╲_________________________╱","      ║                 ║"},d.stone);
       } else if(id==509) {
         for(auto lift:grid_.platforms) {
           auto at=lift.at(state_.elapsed);
@@ -466,7 +464,7 @@
       {"   ║      ║", "╭──╨──────╨──╮", "│  ≋≋≋≋≋≋≋≋  │", "│  ╭──────╮  │", "│  │  ◉   │  │", "│  ╰──────╯  │", "╰──╥──────╥──╯", "   ║      ║"},
       {"╔════════════════════╗", "║ ▱ ▱ ▱ │ ▱ ▱ ▱ │ ▱  ║", "╟───────┼───────┼────╢", "║ ▱ ▱ ▱ │ ▱ ▱ ▱ │ ▱  ║", "╚═══════╧═══════╧════╝", "  ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱", " ◉────────────────◉"},
       {"   ╭────╮          ╭────╮", "   │ ▥▥ │──────────│ ▥▥ │", "   ╰─┬──╯          ╰──┬─╯", "     │    ┌────┐      │", "     │    │ ▒▒ │      │", " ────┴────┴────┴──────┴──"},
-      {"            ┃", "       ╭────╂──╮", "       │ ▯  ┃ ▯│", "   ╭───┴────┻──┴───╮", "   │ ○   ○   ○   ○ │", "╲══╧═══════════════╧══╱", " ╲___________________╱", "   ∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿"},
+      {}, // The dry dock is rendered at the scale of the entire room.
       {"  ╔═══════╗", "══╣       ╠════════════", "  ║   ◉   ║", "══╣       ╠════════════", "  ╚═══╤═══╝", "      │", "     ╱╲"},
       {"╭───╮    ╭───╮    ╭───╮", "│ ◉ │    │ ○ │    │ ◉ │", "│ ○ │    │ ◉ │    │ ○ │", "╰─┬─╯    ╰─┬─╯    ╰─┬─╯", "  ├────────┼────────┤", "  │        │        │"},
       {"        ╱╲", "   ╱───╱──╲───╲", "  ╱____________╲", "  │ ▤  ▤  ▤  ▤ │", "  │   ╭────╮   │", "  │ ▣ │ ▒▒ │ ▣ │", "  └───┴────┴───┘"},
@@ -492,19 +490,14 @@
     const auto &pad=pattern.path[pattern.path.size()/2];
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     const auto &art=landmarks[size_t(id)];
-    world_art(pad.x-1.,pad.y-double(art.size())*aspect_*scale_-.3,art,d.stone);
+    if(!art.empty())world_art(pad.x,pad.y-double(art.size())*aspect_*scale_,art,d.stone);
     // The route is built into occupied infrastructure. Muted walls and
     // supports stay below the bright, collidable walking surfaces.
     for(size_t i=0;i<pattern.path.size();++i) {
       const auto &deck=pattern.path[i];
       if(deck.kind=='m')continue;
       if(grid_.district==0) {
-        if(i%3==0)world_art(deck.x+1.,deck.y+1.7,{
-          "╟──┬──────────┬──╢", "║  │ ▤▤  ▤▤   │  ║", "║  │          │  ║",
-          "╟──┴──────────┴──╢", "║ ╲            ╱ ║", "║  ╲          ╱  ║", "║   ╲        ╱   ║"},d.shadow);
-        else world_art(deck.x+1.,deck.y+1.7,{
-          "╥════════════╥", "║ ╲        ╱ ║", "║  ╲      ╱  ║", "║   ╲    ╱   ║", "║    ╲  ╱    ║", "║     ╳      ║"},d.shadow);
-        if(i%4==1)world_art(deck.x+1.,deck.y-2.2,{
+        if(i%4==1)world_art(deck.x+1.,deck.y-2.125*aspect_*scale_,{
           "╭──╮ ╭──╮", "│╳ │ │╳ │", "╰──╯ ╰──╯"},d.stone);
       } else if(grid_.district==1) {
         world_art(deck.x+1.,deck.y+1.7,{
@@ -515,5 +508,5 @@
     }
     // A small, common service plate gives the authored location a human scale.
     auto first=pattern.path.front();
-    world_art(first.x+2.,first.y-5.5,{"╭──────╮","│  ▱▱  │","╰──┬───╯","   │"},d.stone);
+    world_art(first.x+2.,first.y-3.125*aspect_*scale_,{"╭──────╮","│  ▱▱  │","╰──┬───╯","   │"},d.stone);
   }

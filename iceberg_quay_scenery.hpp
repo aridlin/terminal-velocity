@@ -104,6 +104,102 @@
     }
   }
 
+  // On the maintenance routes the platforms are scaffolding around a
+  // stationary ship. Its keel rests on blocks and its bridge spans several
+  // jumps. Keep this layer behind every playable surface.
+  void draw_shipyard() {
+    const int id=grid_.template_id;
+    if(id!=4&&id!=400&&id!=401&&id!=402&&id!=403&&id!=508)return;
+    const double row=aspect_*scale_;
+    const double time=state_.adventure.presentation_time;
+    if(id==401) {
+      // The powered shuttles travel above the tide. This distant water
+      // follows the rising bank and stays below all three crossings.
+      int origin=int(state_.camera_x*.65/scale_);
+      for(int x=0;x<cols_;++x) {
+        const int wx=origin+x;
+        const double tide=55.-.055*(state_.camera_x+x*scale_);
+        const int line=screen(0,tide).second;
+        for(int y=std::max(4,line);y<rows_-3;++y) {
+          const int depth=y-line;
+          const bool gold=(wx+int(2*std::sin(time*2.+depth*2.7)))%31<4;
+          const bool glint=(wx+int(time*3.)+depth*7)%21<4;
+          structure_cell(x,y,gold?"╴":glint?"∼":depth?" ":"─",gold?0x946b49:0x427080,
+            blend_light(0x1f4757,0x0e2031,clamp(depth/9.,0.,1.)));
+        }
+      }
+      return;
+    }
+    const int center=cols_/2+int(std::floor((grid_.width()*.5-state_.camera_x-cols_*scale_*.5)*.64/scale_));
+    auto vessel=[&](int amidships,int h,double keel,bool reverse) {
+      const int base=4+int(std::floor((keel-state_.camera_y)/row));
+      int dir=reverse?-1:1;
+      for(int x=0;x<cols_;++x) {
+        const int u=(x-amidships)*dir;
+        if(std::abs(u)>h)continue;
+        int offset=u+h;
+        for(int y=4;y<rows_-3;++y) {
+          if(!scenery_space(x,y))continue;
+          int z=base-y;
+          const char *mark=" ";
+          uint32_t ink=0x304756,wall=0x182b39;
+          if(z<0) {
+            if(std::abs(u)>h-17||offset%21>6)continue;
+            wall=0x1e2d38;
+            mark=z==-1?"▀":offset%21==0?"▐":offset%21==6?"▌":z%3?" ":"─";
+            ink=z==-1?0x695047:0x364554;
+          } else if(z<10) {
+            const int trim=u<0?std::max(0,6-z):std::max(0,16-z*2);
+            if(std::abs(u)>h-trim)continue;
+            if(std::abs(u)==h-trim) {
+              mark=u<0?"╲":"╱";ink=0x53646b;
+            } else if(z==9) {
+              mark="▀";ink=0x69767a;wall=0x344651;
+            } else if(z==7&&offset%6==2) {
+              mark="◉";ink=offset%5==1?0xb78c60:0x547080;
+              wall=0x142530;
+            } else if(z==4) {
+              mark="▄";ink=0x723e37;wall=0x344651;
+            } else {
+              wall=z<4?0x472d30:0x1c3140;
+              ink=z<4?0x63393a:0x324855;
+              int seam=(offset+(z/3%2)*6)%14;
+              mark=z%3==0?"─":seam==0?"│":seam==1?"▪":" ";
+            }
+          } else if(u>=-h/2&&u<h/2&&z<=14) {
+            wall=0x344954;ink=0x53616a;
+            if(z==14){mark="▀";ink=0x6a7678;}
+            else if(z==12||z==13) {
+              const int bay=offset/5;
+              if(offset%5<3) {
+                const bool lit=bay%3!=1;
+                wall=lit?0x684934:0x122632;
+                ink=lit?0xc4905c:0x243b49;
+                mark=z==13?"▄":"▀";
+              }
+            } else if(z==10)mark="─";
+          } else if(z<=11) {
+            if(z==10&&offset%5)continue;
+            mark=z==11?(offset%5?"─":"┬"):"│";ink=0x536673;
+          } else if(std::abs(u+h/5)<=4&&z<21) {
+            wall=z==18||z==17?0x844b3a:0x21323e;
+            if(z==20){mark="▀";ink=0x4c5c61;}
+          } else if(u==h/3&&z<=24) {
+            mark=z==24?"▪":z==21?"┼":"│";
+            ink=z==24?0xd08960:0x51606b;
+          } else if(std::abs(u-h/3)<6&&z==21) {
+            mark="─";ink=0x586371;
+          } else continue;
+          structure_cell(x,y,mark,ink,wall);
+        }
+      }
+    };
+    if(id==403) {
+      vessel(center-76,69,50.,false);
+      vessel(center+76,69,48.,true);
+    } else vessel(center,id==508?114:84,id==400?49.:id==402?48.:id==508?45.:41.,false);
+  }
+
   void draw_ferry_channel() {
     const bool garden=grid_.template_id==50;
     if((grid_.district!=0&&!garden)||grid_.water_basins.empty())return;

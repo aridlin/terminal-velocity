@@ -25,6 +25,19 @@ int main(int argc,char **argv) {
       SDL_Rect area{0,0,w,h};assert(SDL_RenderReadPixels(ren,&area,SDL_PIXELFORMAT_ARGB8888,data.data(),w*4)==0);
       return data;
     };
+    // Exhaust both flat and irregular silhouettes at an odd cell size.
+    for(unsigned mask=1;mask<=255;++mask) {
+      auto tile=braille_cell(mask,Color::Player);
+      tile.rgb=0xf2e5ad;tile.material=0x456273;tile.rim=mask&0x24;
+      color({0,0,0});SDL_RenderClear(ren);
+      font.cell(tile,0,0,11,22);
+      Uint32 data[22][11];SDL_Rect area{0,0,11,22};
+      assert(SDL_RenderReadPixels(ren,&area,SDL_PIXELFORMAT_ARGB8888,data,sizeof(data[0]))==0);
+      for(int y=0;y<22;++y)for(int x=0;x<11;++x) {
+        auto bit=braille_dot(x<5?0:1,y<5?0:y<11?1:y<16?2:3);
+        assert((data[y][x]&0xffffff)==(bit&tile.rim?tile.rgb:bit&mask?tile.material:0u));
+      }
+    }
     // Full braille and shading must retain density as well as cell aspect.
     // This catches fixed pixel padding and the former 2→5-pixel dot jump.
     for(const auto &glyph:{"⣿","░","▒","▓","═","║","▟"}){

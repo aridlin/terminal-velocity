@@ -2324,6 +2324,10 @@ struct Cell {
   unsigned braille_mask = 0;
   uint32_t rgb = 0;
   uint32_t background = 0;
+  // Adventure terrain uses the original 2x4 occupancy mask in both views.
+  // SDL can also colour its material and its exposed rim independently.
+  uint32_t material = 0;
+  unsigned rim = 0;
 };
 using CellFrame = std::vector<std::vector<Cell>>;
 std::function<void(const CellFrame &)> cell_frame_sink;
@@ -2706,12 +2710,27 @@ private:
       return braille_cell(ghost, Color::Ghost);
     if (goal && !grid_.adventure_level)
       return braille_cell(goal, Color::Gold);
-    if (edge)
-      return braille_cell(solid, Color::Player);
+    if (edge) {
+      auto c=braille_cell(solid,Color::Player);
+      if(grid_.adventure_level) {
+        const auto &d=iceberg::Districts[size_t(grid_.district)];
+        c.rgb=blend_light(d.light,0xfff3d9,.44);
+        c.material=d.stone;
+        c.rim=edge;
+        // A terminal has one ink per cell. Use block fractions on level
+        // spans and retain the sampled braille around irregular corners.
+        if(solid==255){c.glyph="▔";c.background=c.material;}
+        else if(solid==246)c.glyph="▆";
+        else if(solid==228)c.glyph="▄";
+        else if(solid==192)c.glyph="▂";
+      }
+      return c;
+    }
     if (solid) {
       if (grid_.adventure_level) {
         auto c=solid==255?Cell{"█",Color::Solid}:braille_cell(solid,Color::Solid);
         const auto &district=iceberg::Districts[size_t(grid_.district)];
+        if(solid!=255)c.material=grid_.template_id==53?0x667651:district.stone;
         if(grid_.template_id==53) {
           c.rgb=0x667651;
           if(solid==255) {

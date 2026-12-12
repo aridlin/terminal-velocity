@@ -360,8 +360,23 @@
       buffer_[y+4][x]=std::move(cell);
     }
     draw_district_materials();
+    // Let the background reach the exposed portions of a partial tile.
+    // Restore the exact coverage before rigging and gameplay are drawn.
+    struct Cutout { Cell *target; Cell terrain; };
+    std::vector<Cutout> cutouts;
+    for(int y=4;y<rows_-3;++y)for(auto &cell:buffer_[y])
+      if(cell.material&&cell.braille_mask!=255) {
+        const auto bg=cell.background;
+        cutouts.push_back({&cell,std::move(cell)});
+        cell={" ",Color::Default,false,false,0,0,bg};
+      }
     draw_quay_depth();
+    draw_shipyard();
     draw_district_depth();
+    for(auto &[target,terrain]:cutouts) {
+      terrain.background=target->background;
+      *target=std::move(terrain);
+    }
     draw_walkway_supports();
     if(grid_.district==1)for(const auto &vent:grid_.pulses)draw_vent_feed(vent);
     draw_ferry_channel();
@@ -453,10 +468,6 @@
       int n=std::max(2,int(r.w/scale_));
       for(int i=0;i<n;++i)line+=(i==0?"╞":i==n-1?"╡":"═");
       world_text(r.x,r.y,line,d.accent);
-      if(grid_.template_id==302) {
-        std::string hull="╲";for(int i=0;i<n-2;++i)hull+="▁";hull+="╱";
-        world_text(r.x,r.y+.8,hull,d.stone);
-      }
     }
     for(size_t i=0;i<grid_.springs.size();++i) {
       const auto &spring=grid_.springs[i];
