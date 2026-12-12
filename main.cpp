@@ -602,6 +602,9 @@ public:
     }
   }
 
+  bool masonry_at(int col,int row) const {
+    return inside(col,row)&&solid_[index(col,row)];
+  }
   bool solid_at(int col, int row) const {
     if (col < 0 || col >= width_) {
       return true;

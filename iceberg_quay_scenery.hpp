@@ -1,10 +1,10 @@
 // RenderGrid members. The far wall and housing move more slowly than the
 // quay. All decoration sits behind collision, the courier and route signals.
   void draw_quay_depth() {
-    if(grid_.template_id!=600&&grid_.template_id!=601)return;
+    if(grid_.district!=0||grid_.room_role==iceberg::RoomRole::Secret)return;
     const double clock=state_.adventure.presentation_time;
     const double row=aspect_*scale_;
-    const double quay=grid_.template_id==600?48.:55.;
+    const double quay=grid_.spawn_y+kPlayerHeight;
     const int far_x=int(std::floor(state_.camera_x*.24/scale_));
     const int near_x=int(std::floor(state_.camera_x*.56/scale_));
     const int horizon=4+int(std::floor((12.8+(quay-16.8-state_.camera_y)*.52)/row));
@@ -12,7 +12,7 @@
     constexpr int peaks[]={12,10,9,15,12,8,10,13,11,14,9,10};
     for(int y=4;y<rows_-3;++y)for(int x=0;x<cols_;++x) {
       auto &cell=buffer_[y][x];
-      if(cell.color==Color::Solid&&cell.glyph!="█") {
+      if(cell.color==Color::Solid&&(cell.glyph=="▓"||cell.glyph=="▥")) {
         // Masonry details are inset into the wall, never black cutouts.
         cell.background=iceberg::Districts[0].stone;
         cell.rgb=0x284958;
@@ -111,5 +111,85 @@
         }
       } else if(y==6||y==8){glyph="─";fg=0x3e5861;}
       put(sy,sx,{glyph,Color::Decor,false,false,0,fg,bg});
+    }
+  }
+
+  void draw_harbor_channel() {
+    if(grid_.district!=0||grid_.water_basins.empty())return;
+    const double row=aspect_*scale_;
+    const double time=state_.adventure.presentation_time;
+    for(size_t i=0;i<grid_.water_basins.size();++i) {
+      const auto &water=grid_.water_basins[i];
+      const auto [left,line]=screen(water.x,water.y+.5*row);
+      const int right=screen(water.right(),water.y).first;
+      if(right<-62||left>cols_+62)continue;
+      int reach_left=left-60,reach_right=right+60;
+      if(grid_.water_basins.size()>1) {
+        if(i>0)reach_left=screen((water.left()+grid_.water_basins[i-1].right())*.5,0).first;
+        if(i+1<grid_.water_basins.size())
+          reach_right=screen((water.right()+grid_.water_basins[i+1].left())*.5,0).first;
+      }
+      // The ferry crosses the foreground channel. A more distant waterline,
+      // pilings and broken vertical reflections carry on behind both piers.
+      for(int y=std::max(4,line-4);y<rows_-3;++y) {
+        const int depth=y-line;
+        for(int x=std::max(0,reach_left);x<std::min(cols_,reach_right);++x) {
+          auto &cell=buffer_[y][x];
+          const int u=x-left+18;
+          const int ripple=int(std::floor(1.6*std::sin(time*2.+depth*2.7)));
+          const bool gold=(u+ripple+48)%33<3;
+          const bool glint=(u+int(time*3)+depth*7+90)%23<3;
+          if((depth<0||x<left||x>=right)&&scenery_space(x,y)) {
+            const uint32_t bg=blend_light(0x102c3b,0x214659,clamp((depth+4.)/4.,0.,1.));
+            const char *wave=gold?"╴":glint?"∼":depth==-4?"─":" ";
+            const int extent=std::min(x-reach_left,reach_right-1-x);
+            const double fade=clamp(extent/14.,0.,1.);
+            if(fade>=.95)structure_cell(x,y,wave,gold?0x916e47:0x35596b,bg);
+            else cell.background=blend_light(cell.background,bg,fade);
+          } else if(depth>0&&cell.background==water_depth_background&&(glint||gold)) {
+            cell.glyph=(depth+u)%3?"╴":"─";
+            cell.rgb=gold?0x736047:0x28586e;
+          }
+        }
+      }
+      for(int side:{-1,1}) {
+        int post=side<0?left-1:right;
+        // Tie each cap to its quay wall. Dark rubber fenders face the boat.
+        for(int y=std::max(4,line-10);y<rows_-3;++y) {
+          if(y<line-5&& !grid_.solid_at(int(side<0?water.x-1:water.right()),
+             int(state_.camera_y+(y-4)*row)))continue;
+          structure_cell(post,y,(y-line)%4==0?"═":"║",0x557683,0x233d48);
+          structure_cell(post+side,y,(y-line)%4==0?"╪":"│",0x456473,0x1c3442);
+        }
+        for(int i=1;i<=4;++i)
+          structure_cell(post+side*(i+1),line+i-3,side<0?"╱":"╲",0x506f74);
+      }
+    }
+    if(grid_.template_id==601) {
+      // The high detour is the service arm of the dock crane. Its upright
+      // continues down behind the signal to the exact bank below.
+      const auto [mast,head]=screen(91.8,29);
+      const int floor=screen(91.8,49).second;
+      const int boom=screen(107,30).first;
+      for(int y=std::max(4,head);y<floor&&y<rows_-3;++y) {
+        structure_cell(mast-2,y,"║",0x577580);
+        structure_cell(mast-1,y,(y-head)%2?"╱":"╲",0x486570);
+        structure_cell(mast,y,"║",0x577580);
+      }
+      for(int x=mast;x<boom;++x) {
+        structure_cell(x,head-1,(x-mast)%4?"─":"╥",0x729198);
+        structure_cell(x,head,(x-mast)%2?"╱":"╲",0x446876);
+      }
+      const int jib=screen(0,32).second;
+      for(int y=std::max(4,head+1);y<jib&&y<rows_-3;++y)
+        for(int x:{mast+9,boom-3})structure_cell(x,y,"║",0x748e98);
+      for(int step=0;step<9;++step) {
+        structure_cell(mast+step,jib+8-step,"╱",0x587a83);
+        structure_cell(mast+step+1,jib+8-step,"╱",0x334f60);
+      }
+      const int drop=screen(106,37).second;
+      for(int y=std::max(4,head+1);y<drop;++y)structure_cell(boom-2,y,"│",0x758890);
+      structure_cell(boom-2,drop,"╰",0xb19465);
+      structure_cell(boom-1,drop,"╯",0xb19465);
     }
   }

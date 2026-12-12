@@ -59,8 +59,35 @@
     const auto [left,deck_row]=screen(deck.x,deck.y-.001);
     const int width=screen(deck.right(),deck.y).first-left;
     if(width<4)return;
-    world_art(deck.x+deck.w*.38,deck.y-6*row,
-      {"     ▆▆","     ▓▓","  ▟██████▙","  ▌▥ ▥ ▥ ▐","╔═╧══════╧══╗","║ ○       ○ ║"},0x82999a);
+    const int cabin=left+width/2-6;
+    const auto &ferry=grid_.platforms[platform];
+    for(int age=0;age<6;++age) {
+      // Draw exhaust from the funnel's previous positions as it changes direction.
+      double drift=std::fmod(state_.adventure.presentation_time*2.+age,6.);
+      double t=state_.elapsed-drift*.19;
+      if(t<0)continue;
+      int funnel=screen(ferry.at(t).x+deck.w*.5,0).first;
+      structure_cell(funnel-int(drift*.7),deck_row-7-int(drift),drift<2?"░":"⠂",
+                     drift<2?0x65818a:0x466772);
+    }
+    for(int x=left+1;x<left+width-1;++x) {
+      if(x>=cabin&&x<cabin+13)continue;
+      structure_cell(x,deck_row-2,(x-left)%4==1?"┬":"─",0x748688);
+      if((x-left)%4==1)structure_cell(x,deck_row-1,"│",0x657980);
+    }
+    for(int x=0;x<13;++x) {
+      if(x==5||x==6) {
+        structure_cell(cabin+x,deck_row-6,"▀",0xb96c47,0x354651);
+        structure_cell(cabin+x,deck_row-5,"█",0x41535b);
+      }
+      if(x>=2&&x<=10) {
+        structure_cell(cabin+x,deck_row-4,x==2?"▟":x==10?"▙":"█",0x8caaad);
+        const bool pane=x%2&&x>2&&x<10;
+        structure_cell(cabin+x,deck_row-3,pane?"▀":" ",0xffcd86,pane?0xa66940:0x445861);
+      }
+      structure_cell(cabin+x,deck_row-2,x==0?"╔":x==12?"╗":"═",0x9ca9a5,0x3f5158);
+      structure_cell(cabin+x,deck_row-1,x==0||x==12?"║":x==2||x==10?"○":" ",0xb6b8a8,0x344953);
+    }
 
     const Rect &berth=grid_.platforms[platform].base;
     const double center=berth.x+berth.w*.5;
@@ -69,7 +96,6 @@
     if(basin==grid_.water_basins.end())return;
     const int surface=screen(deck.x,basin->y+.5*row).second;
     if(surface>=4&&surface<rows_-3) {
-      const auto &ferry=grid_.platforms[platform];
       const int inset=std::clamp(surface-deck_row-1,0,(width-4)/2);
       const double draft_inset=inset*scale_;
       // Sample earlier stern positions so the foam stays on the water and
@@ -99,6 +125,15 @@
       const double wx=state_.camera_x+(left+inset+.5)*scale_;
       const double wy=state_.camera_y+(y-4+.5)*row;
       world_art(wx,wy,{body},submerged?0x477080:0xa58460);
+      if(!submerged&&y>=4&&y<rows_-3) {
+        for(int x=std::max(0,left+inset+1);x<std::min(cols_,left+width-inset-1);++x) {
+          auto &plate=buffer_[y][x];
+          if(plate.rgb!=0xa58460)continue;
+          plate.background=y==deck_row+1?0x714734:0x44333a;
+          if(plate.glyph=="○")plate.rgb=0xf5c684;
+          else {plate.glyph=(x-left)%6==0?"│":" ";plate.rgb=0x8b5844;}
+        }
+      }
     }
   }
   void draw_ferry_foreground() {

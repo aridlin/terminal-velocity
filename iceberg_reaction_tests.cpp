@@ -101,6 +101,16 @@ int main(){try{
  require_reaction(frame[16][62].rgb==0x8ed9e5&&frame[16][62].background==0x214b62&&
    frame[18][62].background==0x14394e&&!game.grid.hazard_at(98,50),
    "ferry water has a visible surface and depth beneath the deck");
+ {
+   int panes=0,braces=0,channel=0;
+   for(const auto &row:frame)for(const auto &cell:row) {
+     panes+=cell.rgb==0xffcd86&&cell.background==0xa66940;
+     braces+=cell.rgb==0x486570;
+     channel+=cell.background==0x214659;
+   }
+   require_reaction(panes>0&&braces>0&&channel>0,
+     "the wheelhouse, dock crane and distant channel share the lesson crossing");
+ }
  const auto deck=game.grid.platforms[0].at(game.state.elapsed);
  game.state.player.x=deck.x+deck.w*.7;game.state.player.y=deck.y-kPlayerHeight;
  for(double camera_y:{39.73,40.,40.39}) {

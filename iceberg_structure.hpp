@@ -1,0 +1,155 @@
+// Fixed geometry only. Moving gates and growing bridges have their own art.
+// Every support is drawn behind collision, actors and route markers.
+  bool scenery_space(int x,int y) const {
+    if(x<0||x>=cols_||y<4||y>=rows_-3)return false;
+    const auto &cell=buffer_[y][x];
+    return (cell.color==Color::Decor||cell.color==Color::Default)&&
+      cell.background!=water_surface_background&&cell.background!=water_depth_background;
+  }
+  void structure_cell(int x,int y,const char *mark,uint32_t ink,uint32_t backing=0) {
+    if(scenery_space(x,y))
+      put(y,x,{mark,Color::Decor,false,false,0,ink,backing});
+  }
+  void draw_walkway_supports() {
+    const int district=grid_.district;
+    const auto &palette=iceberg::Districts[size_t(district)];
+    const uint32_t base=iceberg_base_background();
+    const uint32_t face=blend_light(base,palette.stone,.60);
+    const uint32_t shade=blend_light(base,palette.stone,.28);
+    const uint32_t rim=blend_light(base,palette.stone,.91);
+    const double row=aspect_*scale_;
+    const int x0=std::max(0,int(state_.camera_x)-1);
+    const int x1=std::min(grid_.width(),int(state_.camera_x+cols_*scale_)+2);
+    // Find the underside of each uninterrupted horizontal span. Walk off
+    // screen to its real ends so posts never slide when the camera moves.
+    for(int y=1;y<grid_.height()&&y<state_.camera_y+play_rows_*row;++y) {
+      auto bottom=[&](int x){
+        return grid_.masonry_at(x,y-1)&&!grid_.masonry_at(x,y);
+      };
+      for(int x=x0;x<x1;) {
+        if(!bottom(x)){++x;continue;}
+        int start=x;
+        while(start>0&&bottom(start-1))--start;
+        while(x<grid_.width()&&bottom(x))++x;
+        if(x-start<3)continue;
+        // The channel under the cargo arm must stay clear for the ferry.
+        if(grid_.template_id==601&&y==32&&start==95)continue;
+        int left=screen(start,y).first,right=screen(x,y).first;
+        const int beam=4+int(std::ceil((y-state_.camera_y)/row-.125));
+        const int span=right-left;
+        if(span<6)continue;
+        const int bays=std::max(1,(span+12)/23);
+        for(int i=left;i<right;++i)
+          structure_cell(i,beam,(i-left)%7==2?"▪":"▀",face);
+        for(int bay=0;bay<=bays;++bay) {
+          const int cx=left+2+(span-6)*bay/bays;
+          if(cx<-6||cx>=cols_+6)continue;
+          const double anchor=state_.camera_x+(cx+.5)*scale_;
+          bool over_water=false;
+          for(const auto &water:grid_.water_basins)
+            if(anchor>=water.left()&&anchor<water.right()&&y<water.top())over_water=true;
+          if(over_water) {
+            for(int sy=4;sy<beam&&sy<rows_-3;++sy)
+              structure_cell(cx,sy,sy%7==0?"╪":"│",rim);
+            continue;
+          }
+          for(int sy=std::max(4,beam+1);sy<rows_-3;++sy) {
+            const int d=sy-beam;
+            if(district==4) {
+              // Roots divide and descend into a darker stratum.
+              const int root=cx+int(1.6*std::sin(.36*d+cx));
+              structure_cell(root,sy,d%4==0?"╲":"║",rim,shade);
+              structure_cell(root+1,sy,d%5==1?"╱":"│",face,shade);
+              if(d%7==2)structure_cell(root-1,sy,"◒",0x507658);
+            } else if(district==3) {
+              structure_cell(cx-1,sy,d%7==0?"╞":"│",face,shade);
+              structure_cell(cx,sy,d%7==0?"═":" ",face,shade);
+              structure_cell(cx+1,sy,d%7==0?"╡":"│",rim,shade);
+            } else {
+              const bool band=d%6==1;
+              structure_cell(cx-1,sy,band?"╞":"▐",face,shade);
+              structure_cell(cx,sy,band?"═":district==1?"║":d%2?"╱":"╲",rim,shade);
+              structure_cell(cx+1,sy,band?"╡":"▌",face,shade);
+            }
+            if(d<=4)for(int side:{-1,1}) {
+              const int brace=cx+side*(6-d);
+              if(brace>=left&&brace<right)structure_cell(brace,sy,side<0?"╲":"╱",rim);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  void draw_deck_rigging(const MovingPlatform &platform,const Rect &deck) {
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    const auto [left,y]=screen(deck.x,deck.y);
+    const int right=screen(deck.right(),deck.y).first-1;
+    const auto steel=blend_light(iceberg_base_background(),d.stone,.88);
+    if(platform.dy!=0.) {
+      // The guide rails cover the full travel of the cage.
+      const int top=screen(0,platform.base.y-std::abs(platform.dy)).second-3;
+      const int low=screen(0,platform.base.y+std::abs(platform.dy)).second+2;
+      for(int x:{left+1,right-1}) {
+        for(int sy=std::max(4,top);sy<=std::min(low,rows_-4);++sy)
+          structure_cell(x,sy,sy==top||sy==low?"╪":"║",steel);
+        structure_cell(x,y-1,"▣",d.light);
+        structure_cell(x,y+1,"╨",d.stone);
+        for(int sy=std::max(4,low+1);sy<rows_-3;++sy)
+          structure_cell(x,sy,"│",steel);
+      }
+      for(int x=left+2;x<right-1;++x)structure_cell(x,top,"─",steel);
+    } else if(platform.dx!=0.) {
+      const int a=screen(platform.base.x-std::abs(platform.dx),0).first;
+      const int b=screen(platform.base.right()+std::abs(platform.dx),0).first;
+      for(int x=std::max(0,a);x<std::min(cols_,b);++x)
+        structure_cell(x,y+2,(x-a)%6==0?"┼":"─",steel);
+      for(int x:{a,b-1})for(int sy=std::max(4,y+2);sy<rows_-3;++sy)
+        structure_cell(x,sy,"║",steel);
+    }
+    for(int x=left;x<=right;++x)
+      structure_cell(x,y+1,x==left?"╲":x==right?"╱":(x-left)%5==2?"▥":"━",d.stone);
+  }
+
+  void draw_district_materials() {
+    // Shade the collision mass, never its dotted top edge or hazards.
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    const double row=aspect_*scale_;
+    const uint32_t base=iceberg_base_background();
+    const auto shadow=blend_light(base,d.stone,.49);
+    const auto inset=blend_light(base,d.stone,.67);
+    const auto highlight=blend_light(d.stone,d.light,.18);
+    for(int sy=4;sy<rows_-3;++sy) {
+      const double wy=state_.camera_y+(sy-4+.5)*row;
+      const int tile=int(std::floor(wy)),y=int(std::floor(wy/row));
+      for(int sx=0;sx<cols_;++sx) {
+        auto &cell=buffer_[sy][sx];
+        if(cell.color!=Color::Solid||cell.glyph!="█")continue;
+        const double wx=state_.camera_x+(sx+.5)*scale_;
+        const int col=int(std::floor(wx)),x=int(std::floor(wx/scale_));
+        if(!grid_.masonry_at(col,tile))continue;
+        bool top=!grid_.masonry_at(col,tile-1);
+        bool foot=!grid_.masonry_at(col,tile+1);
+        uint32_t bg=top?d.stone:foot?inset:blend_light(d.stone,base,.12);
+        const char *mark=" ";
+        uint32_t fg=inset;
+        if(top){
+          mark=x%9==2?"▪":"▀";fg=x%9==2?inset:highlight;
+        } else if(foot){
+          mark=x%7==3?"▪":"▄";fg=shadow;
+        } else if(grid_.district==4) {
+          if((x+3*y)%19==0){mark="╲";fg=shadow;}
+          else if((x+7*y)%31==0){mark="▪";fg=highlight;}
+        } else if(grid_.district==5) {
+          if((x+2*y)%13==0){mark="╱";fg=highlight;}
+          else if((x+2*y)%13==1)bg=d.stone;
+        } else {
+          const int seam=(x+(y/4%2)*7)%16;
+          if(y%4==0)mark=seam==0?"┼":"─";
+          else if(seam==0)mark="│";
+          else if(y%4==1&&seam==1){mark="▪";fg=shadow;}
+        }
+        cell={mark,Color::Solid,false,false,0,fg,bg};
+      }
+    }
+  }

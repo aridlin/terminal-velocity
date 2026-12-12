@@ -161,6 +161,7 @@
     }
   }
 #include "iceberg_revision_scenery.hpp"
+#include "iceberg_structure.hpp"
 #include "iceberg_quay_scenery.hpp"
 #include "iceberg_scenery.hpp"
 #include "iceberg_expedition_scenery.hpp"
@@ -363,7 +364,10 @@
       if(!cell.background)cell.background=iceberg_light(state_.camera_x+x*scale_,state_.camera_y+y*aspect_*scale_);
       buffer_[y+4][x]=std::move(cell);
     }
+    draw_district_materials();
     draw_quay_depth();
+    draw_walkway_supports();
+    draw_harbor_channel();
     draw_landing_dust();
     draw_iceberg_landmarks();
     draw_expedition_infrastructure();
@@ -441,6 +445,7 @@
         continue;
       }
       if(grid_.template_id==57){draw_irrigation_bucket(platform,r);continue;}
+      draw_deck_rigging(platform,r);
       std::string line;
       int n=std::max(2,int(r.w/scale_));
       for(int i=0;i<n;++i)line+=(i==0?"╞":i==n-1?"╡":"═");
