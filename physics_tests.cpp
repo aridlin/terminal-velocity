@@ -204,6 +204,48 @@ int main() {
       world_step(state, course, input, 1./120);
       return state.player;
     };
+    {
+      constexpr double dt=1./120;
+      auto finish_dash=[&](int direction,int wait,bool reference=false,bool airborne=false) {
+        auto run=new_state(adventure);
+        run.player.x=70;
+        run.reference_movement=reference;
+        ticks(run,adventure,{},2);
+        if(airborne){run.player.y-=4;run.player.grounded=false;}
+        for(int i=0;i<22+wait;++i)
+          world_step(run,adventure,{.move=direction,.dash_pressed=i==0},dt);
+        return run;
+      };
+      for(int side:{-1,1}) {
+        const Controls takeoff{.move=side,.jump_held=true,.jump_pressed=true};
+        double last=.43;
+        for(int delay=0;delay<8;++delay) {
+          auto run=finish_dash(side,delay);
+          world_step(run,adventure,takeoff,dt);
+          const auto &p=run.player;
+          check(p.vx*side>20&&p.vy<-20&&p.dash_jump_left>0&&p.momentum_left>0&&
+                p.momentum_left<last&&p.dash_link_left==0&&!p.can_dash(),
+                "late forward takeoff carries progressively less speed without a free dash");
+          last=p.momentum_left;
+          world_step(run,adventure,takeoff,dt);
+          check(p.vy>-kJumpSpeed+.8&&p.dash_jump_left<kDashJumpMarker,
+                "a second press cannot jump again from the same landing");
+        }
+        auto expired=finish_dash(side,8),opposite=finish_dash(side,2),neutral=opposite;
+        auto air=finish_dash(side,0,false,true),ref=finish_dash(side,1,true),retry=opposite;
+        world_step(expired,adventure,takeoff,dt);
+        world_step(opposite,adventure,{.move=-side,.jump_pressed=true},dt);
+        world_step(neutral,adventure,{.jump_pressed=true},dt);
+        world_step(air,adventure,takeoff,dt);
+        world_step(ref,adventure,takeoff,dt);
+        world_step(retry,adventure,{.restart=true},dt);
+        check(expired.player.vy<0&&opposite.player.vy<0&&neutral.player.vy<0&&
+              !expired.player.dash_jump_left&&!opposite.player.dash_jump_left&&!neutral.player.dash_jump_left,
+              "expired, neutral and reverse inputs retain ordinary jumps");
+        check(air.player.vy>=0&&!air.player.dash_jump_left&&!ref.player.dash_jump_left&&
+              !retry.player.dash_link_left,"no airborne, reference or restart extension");
+      }
+    }
     auto buffered_combo=new_state(adventure);
     buffered_combo.player.y=38.-kPlayerHeight;
     world_step(buffered_combo,adventure,{.dash_pressed=true,.aim_y=1},1./120);
@@ -313,6 +355,10 @@ int main() {
     check(rider.player.dash_time_left<remaining&&!rider.player.can_dash()&&
           std::abs(rider.player.x-ferry.at(rider.elapsed).x-local_x-kDashSpeed/120.)<1e-6,
           "a second input cannot restart the ferry dash and the deck still carries the courier");
+    auto linked=rider;
+    world_step(linked,ferry_room,jump_after_dash,1./120);
+    check(linked.player.dash_jump_left>0&&!linked.player.can_dash()&&linked.player.support<0,
+          "a ferry dash links into a forward jump without skipping recharge");
     for(int i=0;i<20;++i)world_step(rider,ferry_room,{},1./120);
     check(rider.player.support==0&&rider.player.grounded&&rider.player.landing_dash_left>0.,
           "finishing the dash on deck begins the ordinary landing cooldown");

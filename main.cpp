@@ -73,6 +73,7 @@ constexpr double kDashSpeed = 32.0;
 constexpr double kDashTime = 0.18;
 constexpr double kDashJumpMarker = .8;
 constexpr double kDashJumpCoast = .05;
+constexpr double kDashLinkTime = 8. / 120.;
 constexpr double kLandingDashCooldown = .110;
 constexpr double kLedgeHangDepth = .55;
 constexpr double kLedgeClimbTime = .24;
@@ -134,6 +135,7 @@ struct Player {
   std::pair<int,int> dash_buffer_direction{};
   double dash_time_left = 0.0;
   double landing_dash_left = 0.0;
+  double dash_link_left = 0.;
   std::optional<Ledge> ledge;
   double ledge_climb_left = 0.0;
   double ledge_lock_left = 0.0;
@@ -980,6 +982,7 @@ void reset_player(GameState &state) {
   state.player.dash_buffer_left = 0.0;
   state.player.dash_time_left = 0.0;
   state.player.landing_dash_left = 0.0;
+  state.player.dash_link_left = 0.;
   state.player.ledge.reset();
   state.player.vine=-1;
   state.player.vine_release_left=0.;
@@ -1087,6 +1090,7 @@ void catch_ledge(Player &player, const EngineGrid &grid, const Controls &control
   const Ledge ledge{int(std::floor(hand_x + side*.08)),int(std::floor(player.y+.95)),side};
   if (ledge.row - player.y < .15 || std::abs(ledge.edge()-hand_x) > .08 ||
       !climbable_ledge(grid,ledge)) return;
+  player.dash_link_left = 0.;
   player.ledge = ledge;
   player.x = ledge.hang_x();
   player.y = ledge.row - kLedgeHangDepth;
@@ -1179,6 +1183,7 @@ bool update_step(GameState &state, const EngineGrid &grid,
     player.vx = dx * kDashSpeed;
     player.vy = dy * kDashSpeed;
     player.dash_time_left = kDashTime;
+    player.dash_link_left = 0.;
     player.dash_available = false;
     player.grounded = false;
     player.coyote_left = 0.0;
@@ -1195,7 +1200,16 @@ bool update_step(GameState &state, const EngineGrid &grid,
     return false;
   }
 
-  if (player.dash_time_left > 0.0) {
+  // A forward jump can still spend the last part of a horizontal dash on
+  // the floor. No extra dash charge, off-edge jump or delayed input.
+  if (controls.move * player.vx < 0 || player.vy != 0. || player.drop_left > 0.)
+    player.dash_link_left = 0.;
+  const bool link = remember_direction && player.dash_link_left > 1e-9 &&
+                    controls.jump_pressed && !controls.dash_pressed && !grid.dash_locked() &&
+                    player.vx * controls.move > kMaxRunSpeed;
+  const double carry = player.dash_link_left / kDashLinkTime;
+  player.dash_link_left = std::max(0., player.dash_link_left - dt);
+  if (player.dash_time_left > 0.0 || link) {
     // These techniques apply to adventure physics, leaving legacy time records
     // comparable. The input window is forgiving; the route decides difficulty.
     if (grid.adventure_level && player.jump_buffer_left > 0) {
@@ -1209,12 +1223,13 @@ bool update_step(GameState &state, const EngineGrid &grid,
       }
       int wall = wall_dir(grid, player);
       if (floor && std::abs(player.vx) > 12 && player.vy >= -2) {
-        player.vx = std::copysign(26., player.vx);
+        player.vx = std::copysign(link ? std::min(26.,std::abs(player.vx)) : 26.,player.vx);
         player.vy = -kJumpSpeed;
+        player.dash_link_left = player.coyote_left = 0.;
         player.dash_time_left = 0;
         player.jump_buffer_left = 0;
         player.grounded = false;
-        player.momentum_left = .42;
+        player.momentum_left = link ? .42 * carry : .42;
         player.dash_jump_left = kDashJumpMarker;
       } else if (wall && player.vy < -10) {
         player.vx = -wall * 20.; player.vy = -29.;
@@ -1226,6 +1241,9 @@ bool update_step(GameState &state, const EngineGrid &grid,
   }
   if (player.dash_time_left > 0.0) {
     player.dash_time_left = std::max(0.0, player.dash_time_left - dt);
+    if (remember_direction && player.dash_time_left == 0. && player.vy == 0. &&
+        std::abs(player.vx) > kMaxRunSpeed)
+      player.dash_link_left = kDashLinkTime;
     move_axis(grid, player, dt, 'x');
     move_axis(grid, player, dt, 'y');
     if (player.grounded) {
@@ -1455,6 +1473,7 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
       const auto next=vine.rider(s.elapsed);
       if(std::abs(next.x-p.x)>.85||std::abs(next.y-p.y)>.85||!ledge_clearance(g,next))continue;
       const auto previous=vine.rider(before_time);
+      p.dash_link_left=0.;
       p.vine=int(i);p.x=next.x;p.y=next.y;
       p.vx=(next.x-previous.x)/dt;p.vy=(next.y-previous.y)/dt;
       p.jump_buffer_left=p.dash_buffer_left=p.coyote_left=p.wall_coyote_left=0.;
@@ -1702,10 +1721,16 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     s.afterimages.clear();
     return;
   }
+  const bool launching = g.adventure_level && p.dash_jump_left > before.dash_jump_left;
   if (s.last_spring>=0 && s.last_spring_time>old_elapsed) {
     const auto &spring=g.springs[size_t(s.last_spring)];
     audio.play(AudioCue::Spring,spring.awning?.8f:1.f);
     if(spring.awning)audio.play(AudioCue::Cloth,.85f);
+  } else if (launching) {
+    // A one-frame chord has no separate dash frame to trigger its sound.
+    if (before.dash_time_left <= 0. && before.dash_link_left <= 0.)
+      audio.play(AudioCue::Dash,.60f);
+    audio.play(AudioCue::Jump,.85f);
   } else if (p.dash_time_left > before.dash_time_left) {
     audio.play(AudioCue::Dash);
     burst(s, p.x, p.y + .8, 6, true);
@@ -1744,7 +1769,6 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     }
   }
   s.trail_clock += dt;
-  const bool launching = g.adventure_level && p.dash_jump_left > before.dash_jump_left;
   const bool boosted = g.adventure_level && p.momentum_left > 0 && !p.grounded &&
                        std::abs(p.vx) > kMaxRunSpeed && p.dash_jump_left > 0;
   if (launching || ((p.dash_time_left > 0 || boosted) && s.trail_clock > .025)) {
