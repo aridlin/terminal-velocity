@@ -114,21 +114,9 @@
     if(v.pickup_left>.4&&p.grounded) {
       pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,body,0},{bag,body,body,skin},{0,leg,leg,skin},{boot,0,boot,0}};
     }
-    const bool scarf=v.cosmetics&iceberg::HarborScarf;
-    if(scarf)pixels[1][0]=0x7bd9b7;
-    // Keep the loose end outside the face even when facing left. It bends
-    // upward in free fall and trails below the shoulder on takeoff.
-    if(!p.ledge&&p.vine<0&&std::abs(p.vx)>8&&p.facing*p.vx>0) {
-      const uint32_t silk=scarf?0x7bd9b7:coat;
-      const int tail=p.facing>0?x-1:x+4;
-      const bool high=p.vy>4||(p.vy>=-4&&int(state_.elapsed*9)%2);
-      for(int i=0;i<(p.dash_time_left>0?4:2);++i) {
-        int col=tail-i*p.facing,row=feet-2;
-        if(!scenery_space(col,row))break;
-        put(row,col,{high?"▀":"▄",Color::Decor,false,false,0,
-          blend_light(silk,iceberg_base_background(),.19*i)});
-      }
-    }
+    // Keep the optional scarf inside the silhouette. Dash afterimages
+    // are drawn separately behind the courier by world_cell.
+    if(v.cosmetics&iceberg::HarborScarf)pixels[1][0]=0x7bd9b7;
     if(p.facing<0)for(auto &row:pixels)std::reverse(row.begin(),row.end());
     pixel_sprite(feet-3,x,pixels);
     if(v.cosmetics&0x3f0000u)paint_text(feet-2,x+1,"✦",0xf3ce82);

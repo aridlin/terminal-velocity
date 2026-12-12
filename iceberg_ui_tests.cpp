@@ -147,6 +147,12 @@ int main(){try {
       p.vy=0;auto apex=pose();
       p.vy=15;auto fall=pose();
       p.dash_time_left=.1;auto dash=pose();p.dash_time_left=0;
+      const int shoulder=3+int(std::floor((p.y+kPlayerHeight-.001-runner.camera_y)/.8));
+      const int behind=int(std::floor((p.x-runner.camera_x)/.4))+(facing>0?-1:4);
+      const auto &cell=frame.at(shoulder).at(behind);
+      ui_check(!(cell.color==Color::Decor&&cell.rgb==0xe4ad68&&
+        (cell.glyph=="▀"||cell.glyph=="▄")),
+        "dashing leaves no solid coat-coloured extension behind the courier");
       ui_check(rise!=apex&&apex!=fall&&rise!=fall&&dash!=fall,
         "ascent, apex, fall and dash have distinct silhouettes in both directions");
     }
