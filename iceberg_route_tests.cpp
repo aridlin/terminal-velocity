@@ -212,14 +212,36 @@ struct RoofRun {
     state.player.x=x;state.player.y=feet-kPlayerHeight;state.player.grounded=true;
     require(grid.solid_at(int(x),int(feet)),"the parkour run begins on a real roof");
   }
-  void run(int ticks,int move=0,bool jump=false,bool dash=false) {
+  void run(int ticks,int move=0,bool jump=false,bool dash=false,int aim=0) {
     for(int i=0;i<ticks;++i)
-      stepper.advance(state,grid,{.move=move,.jump_held=true,.jump_pressed=jump&&i==0,.dash_pressed=dash&&i==0},1./120.);
+      stepper.advance(state,grid,{.move=move,.jump_held=true,.jump_pressed=jump&&i==0,.dash_pressed=dash&&i==0,.aim_y=aim},1./120.);
   }
   bool landed(double y,int tokens) const {
     return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
   }
 };
+void test_heatworks_rooftops() {
+  RoofRun steam(12,23,52);
+  steam.run(143,1,true);steam.run(65);
+  require(steam.landed(41,1),"the boiler updraft catches a running jump up to the first service shelf");
+  steam.run(21,1,true);steam.run(35,1,false,true,-1);steam.run(135);
+  steam.run(50,1,true);steam.run(55,1,false,true,-1);steam.run(135);
+  require(steam.landed(32,3),"two diagonal dashes collect the rest of the upper service tokens");
+  RoofRun freight(19,27,49);
+  freight.run(60,1,true);freight.run(135);
+  require(freight.state.player.support==0,"the warehouse hoist lifts a rider clear of the main floor");
+  freight.run(45,1,true);freight.run(95);freight.run(59,1,true);freight.run(65);
+  require(freight.state.player.support==1&&freight.state.sweets_count()==1,"the first moving crate is reachable past the stock shelf");
+  freight.run(84,1,true);freight.run(55);freight.run(35,1,true);freight.run(95);
+  require(freight.state.player.support==2&&freight.state.sweets_count()==2,"the second chain fall supports the courier");
+  freight.run(75,1,true);freight.run(45);
+  require(freight.landed(30,3),"the freight run reaches the high rack without a dash");
+  for(auto *route:{&steam,&freight}) {
+    const auto report=verify_route(route->grid);
+    require(report.complete&&report.deaths==0,"the Heating Works lower service passage remains clear");
+  }
+}
+
 void test_harbor_rooftops() {
   RoofRun mail(500,44,49);
   mail.run(235,1,true);mail.run(25);mail.run(65,1,true);mail.run(100);
@@ -349,6 +371,7 @@ int main() {
     test_crown_wind_and_rime();
     test_harbor_sling_and_surge();
     test_harbor_rooftops();
+    test_heatworks_rooftops();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {

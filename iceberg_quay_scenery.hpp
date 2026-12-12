@@ -346,29 +346,37 @@
     const auto [left,floor]=screen(deck.x,deck.y);
     const int right=screen(deck.right()-.001,deck.y).first;
     const int axle=(left+right)/2;
-    const auto [mast,beam]=screen(91.8,21.);
-    const int end=screen(lift.base.right()+lift.dx,21.).first+2;
-    const auto [pier,landing]=screen(91.8,29.);
+    const bool warehouse=grid_.template_id==19;
+    const double tower=warehouse?lift.base.x-5.:91.8;
+    const auto [mast,beam]=screen(tower,warehouse?22.:21.);
+    const int end=screen(warehouse?tower+15.:lift.base.right()+lift.dx,0.).first+(warehouse?0:2);
+    const int landing=screen(0,warehouse?lift.base.y+2.5:29.).second;
     const bool waiting=lift.stop(state_.elapsed)!=0;
-    constexpr uint32_t steel=0x5c808c,iron=0x2d4d5b;
+    const uint32_t steel=warehouse?0x926a53:0x5c808c,iron=warehouse?0x493333:0x2d4d5b;
+    const uint32_t lattice=warehouse?0x725046:0x416676;
     constexpr uint32_t wood=0x975e3c,band=0xd3965d,cleat=0x563d33;
     uint32_t lamp=waiting?0xace2ae:0xf5bd69;
     for(int y=std::max(4,beam-4);y<landing&&y<rows_-3;++y) {
       for(int i=-2;i<=1;++i) {
         const bool edge=i==-2||i==1;
-        structure_cell(pier+i,y,edge?"║":(y-beam)&1?"╲":"╱",edge?steel:0x416676,iron);
+        structure_cell(mast+i,y,edge?"║":(y-beam)&1?"╲":"╱",edge?steel:lattice,iron);
       }
     }
-    for(int x=std::max(0,mast-12);x<=end&&x<cols_;++x) {
+    for(int x=std::max(0,mast-(warehouse?0:12));x<=end&&x<cols_;++x) {
       const int i=x-mast;
-      structure_cell(x,beam-2,"▄",0x6b858c);
+      structure_cell(x,beam-2,"▄",warehouse?0x976e59:0x6b858c);
       structure_cell(x,beam-1,i%6==0?"║":(i/3)%2?"╲":"╱",steel,iron);
-      structure_cell(x,beam,"▀",0x748e93,0x243e49);
+      structure_cell(x,beam,"▀",warehouse?0xac8669:0x748e93,warehouse?0x36292b:0x243e49);
       if(i<-5) {
         structure_cell(x,beam+1,"▥",0x465964,iron);
         structure_cell(x,beam+2,"▄",0x3f515d,iron);
       }
     }
+    if(warehouse&&lift.base.x>55.)
+      for(int y=std::max(4,beam+1);y<screen(0,30.).second&&y<rows_-3;++y) {
+        structure_cell(end,y,"║",steel,iron);
+        structure_cell(end-1,y,(y-beam)%2?"╲":"╱",steel,iron);
+      }
     for(int i=-3;i<=3;++i) {
       structure_cell(axle+i,beam,std::abs(i)==2?"◉":"═",band,cleat);
       structure_cell(axle+i,beam+1,i==0?"▪":"▀",i==0?lamp:band,cleat);

@@ -10,6 +10,10 @@ inline constexpr TraversalInspection CargoSling{
   {"Zawiesie ładunkowe","Cargo sling"},
   {"Zaczekaj, aż zawiesie dobije do pomostu. Wskocz na skrzynię i przejedź nad wodą.",
    "Wait for the sling to dock. Jump onto the crate and ride it across the water."},iceberg::TraversalStudy::Sling};
+inline constexpr TraversalInspection StockCrate{
+  {"Suwnica magazynowa","Warehouse crane"},
+  {"Wskocz na skrzynię, gdy zbliży się do regału. Z drugiego końca przeskocz na wyższą półkę.",
+   "Board the crate as it nears the rack. Jump from its far stop to the next shelf."},iceberg::TraversalStudy::Sling};
 inline constexpr TraversalInspection PressurePiston{
   {"Tłok ciśnieniowy","Pressure piston"},
   {"Gdy tłok zatrzyma się przy pomoście, wskocz na głowicę. Zejdź na następnym poziomie.",
@@ -114,7 +118,7 @@ inline const TraversalInspection *nearby_traversal_inspection(const EngineGrid &
   };
   for(size_t i=0;i<room.platforms.size();++i) {
     const auto &deck=room.platforms[i];
-    const auto *description=deck.harbor_sling?&CargoSling:deck.pressure_piston?&PressurePiston:
+    const auto *description=deck.harbor_sling?(room.template_id==19?&StockCrate:&CargoSling):deck.pressure_piston?&PressurePiston:
         deck.estate_balcony?&CableBalcony:deck.archive_rack?&RisingRack:
         deck.fragile&&(deck.icy||deck.rime_shelf)?&BrittleIce:nullptr;
     if(!description)continue;

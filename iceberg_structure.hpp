@@ -10,6 +10,43 @@
     if(scenery_space(x,y))
       put(y,x,{mark,Color::Decor,false,false,0,ink,backing});
   }
+  // Wider landings cap riveted boiler drums. Slender service ledges keep
+  // open lattice below them, so the two silhouettes read at a distance.
+  void draw_boiler_drum(int left,int right,int beam,int anchor) {
+    const int mid=(left+right)/2;
+    const int half=std::min(16,(right-left)/2-2);
+    const int dial=mid+half/3;
+    const int heat=int(state_.adventure.presentation_time*3.+anchor)%6;
+    for(int y=std::max(4,beam+1);y<rows_-3;++y) {
+      const int d=y-beam;
+      const int radius=half-std::max(0,4-d);
+      const bool seam=d==4||d%10==3;
+      for(int x=std::max(0,mid-radius);x<=mid+radius&&x<cols_;++x) {
+        const int offset=x-mid;
+        const bool rim=std::abs(offset)==radius;
+        const uint32_t metal=offset<-radius*.65?0x3e2b2c:offset>radius*.6?0x2a2026:
+                             offset<0?0x563732:0x492f2f;
+        const char *part=seam?(rim?"╫":(offset+radius)%5?"─":"▪"):rim?"│":" ";
+        structure_cell(x,y,part,rim?0x895543:0x765040,seam?0x382629:metal);
+      }
+      if(d<5||half<8)continue;
+      structure_cell(mid-half+3,y,d%5==1?"╪":"║",0x9d6751,0x443131);
+      if(d>5&&d<12) {
+        structure_cell(mid-half+5,y,d<=7?"▪":"▐",d+heat/3>7?0xdd8445:0x80594a,0x38262a);
+        structure_cell(mid-half+6,y,"│",0x946451,0x38262a);
+      }
+      if(d>=6&&d<=8) {
+        static constexpr const char *dial_face[3][5]={{"╭","─","─","─","╮"},{"│"," "," "," ","│"},{"╰","─","┬","─","╯"}};
+        for(int i=-2;i<=2;++i) {
+          const bool needle=d==7&&i==0;
+          structure_cell(dial+i,y,needle?(heat==0?"│":"╱"):dial_face[d-6][i+2],
+                         needle?0xf8bd75:0x996953,0x2c2124);
+        }
+      }
+      if(d>=9)structure_cell(dial,y,d%6==0?"╪":"│",0x986557,0x432e2c);
+    }
+  }
+
   void draw_walkway_supports() {
     const int district=grid_.district;
     const auto &palette=iceberg::Districts[size_t(district)];
@@ -41,6 +78,11 @@
         const int bays=std::max(1,(span+12)/23);
         for(int i=left;i<right;++i)
           structure_cell(i,beam,(i-left)%7==2?"▪":"▀",face);
+        if(district==1&&grid_.room_role==iceberg::RoomRole::Traverse&&x-start>=8&&y>=3&&
+           grid_.masonry_at(start,y-2)) {
+          draw_boiler_drum(left,right,beam,start);
+          continue;
+        }
         for(int bay=0;bay<=bays;++bay) {
           const int cx=left+2+(span-6)*bay/bays;
           if(cx<-6||cx>=cols_+6)continue;

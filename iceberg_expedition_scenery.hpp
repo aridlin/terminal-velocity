@@ -55,6 +55,8 @@
       lip+=i%3==0?"╪":"━";
       frame+=i%2==0?"╲":"╱";
     }
+    if(grid_.template_id==19)
+      draw_scenery_pipe({{39.,40.},{39.,top},{center,top}},rail_color);
     world_art(left,top,{beam+"╗"},rail_color);
     const double bottom=hoist.base.y+hoist.dy;
     for(double y=top+row;y<=bottom+row*.5;y+=row) {
@@ -353,6 +355,10 @@
     const double time=state_.elapsed;
     const bool powered=jet.active(grid_.switch_flags);
     const double pressure=powered?jet.strength(time):0.;
+    if(grid_.template_id==12) {
+      draw_scenery_pipe({{center,52.},{center,bottom},{center+2.,bottom}},0x9a6e5a);
+      world_art(center-3*scale_,bottom+row,{"╞══╫══╡","   ║"},0xba8a61);
+    }
     if(!jet.enabled_by&&(grid_.template_id==18||grid_.template_id==22))draw_steam_chimney(jet,pressure);
     constexpr uint32_t guide=0x4d7881,metal=0x739da3,steam=0xb4e3e3;
     if(jet.enabled_by) {

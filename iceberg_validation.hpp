@@ -678,6 +678,28 @@ inline void add_expedition_trams(EngineGrid &room) {
   room.interactions.push_back({{13,51,2,3},InteractionKind::Npc,2,{"Porozmawiaj","Talk"}});
 }
 
+inline void add_heatworks_high_routes(EngineGrid &room) {
+  if(room.district!=1||room.generation_fallback==2)return;
+  const auto fields=room.air_fields.size(),decks=room.platforms.size();
+  if(room.template_id==12) {
+    // The intake clears a standing courier. A jump beside the boiler enters
+    // the updraft, then steering right carries the courier onto the catwalk.
+    room.air_fields.push_back({{23.,40.,4.,9.},0.,-75.});
+  } else if(room.template_id==19) {
+    // Leave the original stock shelves and their pickups in place. The
+    // short chain falls travel in the clear bays between those shelves.
+    room.platforms.push_back({.base={29.,42.5,7.,.5},.dy=3.5,.period=5.,.phase=.5,.cargo_hoist=true});
+    room.platforms.push_back({.base={45.,37.5,5.,.5},.dx=1.5,.dy=-1.5,.period=5.,.phase=.5,.harbor_sling=true});
+    room.platforms.push_back({.base={60.,32.5,5.,.5},.dx=1.5,.dy=-1.5,.period=5.,.harbor_sling=true});
+  } else return;
+  const auto route=verify_route(room);
+  if(route.complete&&route.deaths==0)room.verification_policy=route.policy;
+  else {
+    room.air_fields.resize(fields);
+    room.platforms.resize(decks);
+  }
+}
+
 inline void add_heatworks_cargo_hoists(EngineGrid &room) {
   if(room.district!=1||room.template_id!=13||room.platforms.size()!=4)return;
   auto original=room.platforms;

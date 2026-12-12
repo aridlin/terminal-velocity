@@ -304,6 +304,7 @@ public:
     add_heatworks_pressure_hazards(room);
     add_heatworks_boiler_wall_fan(room);
     add_heatworks_service_bypass(room);
+    add_heatworks_high_routes(room);
   }
   static void apply_estate_mechanics(EngineGrid &room) {
     if(room.district!=2)return;
