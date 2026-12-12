@@ -163,6 +163,7 @@
 #include "iceberg_revision_scenery.hpp"
 #include "iceberg_structure.hpp"
 #include "iceberg_quay_scenery.hpp"
+#include "iceberg_district_depth.hpp"
 #include "iceberg_scenery.hpp"
 #include "iceberg_expedition_scenery.hpp"
 #include "iceberg_sprites.hpp"
@@ -233,7 +234,9 @@
     if(grid_.room_role==iceberg::RoomRole::Settlement&&grid_.district==1) {
       draw_scenery_pipe({{0,37.6},{21,37.6},{21,33.6},{40.2,33.6},{40.2,40}},0x626c73);
       draw_scenery_pipe({{48,43},{48,32},{65,32},{65,36},{94,36},{94,49}},0x606970);
-      world_art(3,42,{"   ┌──────────────────────────────┐","   │     CIEPŁOWNIA ŁAZARZ        │","   ├──────────────────────────────┤","   │ ▤▤▤▤  ▤▤▤▤  ▤▤▤▤  ▤▤▤▤       │","   │                              │","   │  ╭───────────────╮   ╭────╮  │","   │  │   ◴     ◷     │   │ ░░ │  │","   │  │ ──╪─────╪──   │   │ ░░ │  │","   │  ╰───────────────╯   ╰────╯  │","   │                 ╭──────╮     │","   │   ▣▣▣           │      │     │","   └─────────────────┴──────┴─────┘"},d.stone);
+      quay_facade(3+3*scale_,42+12*aspect_*scale_,32,12,0x362627);
+      world_art(3,42,{"   ┌──────────────────────────────┐","   │     CIEPŁOWNIA ŁAZARZ        │","   ├──────────────────────────────┤","   │ ▤▤▤▤  ▤▤▤▤  ▤▤▤▤  ▤▤▤▤       │","   │                              │","   │  ╭───────────────╮   ╭────╮  │","   │  │   ◴     ◷     │   │ ░░ │  │","   │  │ ──╪─────╪──   │   │ ░░ │  │","   │  ╰───────────────╯   ╰────╯  │","   │                 ╭──────╮     │","   │   ▣▣▣           │      │     │","   └─────────────────┴──────┴─────┘"},0x9b775c);
+      world_art(3+8*scale_,42+3*aspect_*scale_,{"▤▤▤▤  ▤▤▤▤  ▤▤▤▤  ▤▤▤▤"},0xd79c61);
       world_art(38,36,{"      ╭──────────────────╮","══════╡ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ ╞══════","      │  ╭──────╮        │","      │  │  ◉   │        │","      │  ╰──────╯        │","      ╰──┬─────────┬─────╯","         ║         ║","         ║         ║","         ║         ║"},d.stone);
       world_art(64,43,{"╔════════════════════╗","║  ▣   ▣   ▣   ▣     ║","╚═══════════╤════════╝","            │","            │"},d.stone);
       world_art(12,47,{"╔══════════╗",tr("║ DYŻURNY  ║","║ OPERATOR ║"),"╚══════════╝"},d.light);
@@ -366,7 +369,9 @@
     }
     draw_district_materials();
     draw_quay_depth();
+    draw_district_depth();
     draw_walkway_supports();
+    if(grid_.district==1)for(const auto &vent:grid_.pulses)draw_vent_feed(vent);
     draw_harbor_channel();
     draw_landing_dust();
     draw_iceberg_landmarks();
@@ -445,6 +450,10 @@
         continue;
       }
       if(grid_.template_id==57){draw_irrigation_bucket(platform,r);continue;}
+      if(grid_.district==2&&std::abs(platform.dx)>2.) {
+        draw_estate_tram(platform,r);
+        continue;
+      }
       draw_deck_rigging(platform,r);
       std::string line;
       int n=std::max(2,int(r.w/scale_));
@@ -460,7 +469,7 @@
       if(spring.awning)draw_estate_awning(spring,i);
       else if(spring.push_x!=0)draw_post_launcher(spring);
       else if(grid_.district==4)draw_garden_pod(spring);
-      else world_text(spring.x,spring.y-.5,"╱╲╱╲",0xd8cc87);
+      else draw_coil_spring(spring,i);
     }
     for(size_t i=0;i<grid_.checkpoint_points.size();++i) {
       auto [x,y]=grid_.checkpoint_points[i];

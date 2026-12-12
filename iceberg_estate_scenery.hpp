@@ -87,7 +87,15 @@
   void draw_estate_landmarks() {
     const auto &d=iceberg::Districts[2];
     if(grid_.room_role==iceberg::RoomRole::Settlement) {
-      world_art(2,33,{"    ╭──────────────────────────╮","    │   OSIEDLE  P A R A P E T │","╭───┴──────────────────────────┴───╮","│  ╭───╮   ╭───╮   ╭───╮   ╭───╮   │","│  │ ░ │   │ ░ │   │ ░ │   │ ░ │   │","│  ╰───╯   ╰───╯   ╰───╯   ╰───╯   │","├──────────────────────────────────┤","│  ╭──────╮    ╭──────────────╮    │","│  │  02  │    │ ▯  ▯  ▯  ▯  │     │","│  ╰──────╯    ╰──────────────╯    │","╰──┬──────────────────────────┬────╯","   ║                          ║"},d.stone);
+      quay_facade(2,33+11*aspect_*scale_,36,9,0x302339);
+      quay_facade(2+4*scale_,33+2*aspect_*scale_,28,2,0x493244);
+      world_art(2,33,{"    ╭──────────────────────────╮","    │   OSIEDLE  P A R A P E T │","╭───┴──────────────────────────┴───╮","│  ╭───╮   ╭───╮   ╭───╮   ╭───╮   │","│  │ ░ │   │ ░ │   │ ░ │   │ ░ │   │","│  ╰───╯   ╰───╯   ╰───╯   ╰───╯   │","├──────────────────────────────────┤","│  ╭──────╮    ╭──────────────╮    │","│  │  02  │    │ ▯  ▯  ▯  ▯  │     │","│  ╰──────╯    ╰──────────────╯    │","╰──┬──────────────────────────┬────╯","   ║                          ║"},0xa7829e);
+      for(int i=0;i<4;++i)
+        world_art(2+(5+8*i)*scale_,33+4*aspect_*scale_,{"▐▌"},i%3==0?0xe7ac70:0x785972);
+      // Two hanging stays continue behind the arcade to the pavement.
+      for(double x:{2+3*scale_,2+30*scale_})
+        for(double y=33+11*aspect_*scale_;y<48;y+=aspect_*scale_)
+          world_art(x,y,{"║"},0x71546c);
       world_art(39,26,{"       ╱╲                ╱╲","  ╭───╱──╲──────────────╱──╲──╮","  │  ╭────╮  ╭────╮  ╭────╮  │","  │  │ ░░ │  │ ░░ │  │ ░░ │  │","  │  ╰────╯  ╰────╯  ╰────╯  │","  ├───────────────────────────┤","  │   SPÓŁDZIELNIA PARAPET    │","  │   ╭──╮    ╭──────────╮    │","  │   │  │    │ ≋≋≋≋≋≋≋  │    │","  │   │○ │    ╰──────────╯    │","  ╰───┴──┴────────────────────╯"},d.stone);
       world_art(79,34,{"   ╭─────────────╮","   │  PĘTLA  02  │","   ╰──────┬──────╯","   ╭──────┴──────╮","   │  ▯ ▯ ▯ ▯ ▯  │","   ╰──◉──────◉───╯","══════════════════════"},d.accent);
       world_art(104,26,{"╭──────────────╮","│ ░░ ░░  ░░ ░░ │","│              │","│  ╭─╮    ╭─╮  │","╰──┴─┴────┴─┴──╯"},d.stone);
@@ -97,8 +105,11 @@
     }
     for(size_t i=0;i<grid_.route_points.size();++i) {
       auto [x,y]=grid_.route_points[i];
+      if(!grid_.masonry_at(int(x),int(y)))continue;
       if(i%2==0) {
-        world_art(x-5,y-12.5,{
+        const double cornice=y-14*aspect_*scale_;
+        quay_facade(x-5+3*scale_,y,27,13,0x231e31);
+        world_art(x-5,cornice,{
           "        ╱╲             ╱╲",
           "   ╭───╱──╲───────────╱──╲───╮",
           "   │ ╭────╮ ╭────╮ ╭────╮    │",
@@ -112,17 +123,18 @@
           "   │ ╭──────╮  ╭──────╮      │",
           "   │ │      │  │  ░░  │      │",
           "   │ │    ○ │  ╰──────╯      │",
-          "   ╰─┴──────┴────────────────╯"},d.shadow);
-        if(i%4==0)world_art(x-2,y-9.9,{"╭────╮","│ ░░ │","╰────╯"},0x776677);
+          "   ╰─┴──────┴────────────────╯"},0x604e67);
+        for(int level=0;level<2;++level)for(int window=0;window<3;++window) {
+          const int flat=int(i)+level*3+window;
+          const double glow=std::fmod(state_.adventure.presentation_time+flat*4.2,28.);
+          const uint32_t color=glow<10.?0xbd885b:0x564762;
+          world_art(x-5+(7+7*window)*scale_,cornice+(3+4*level)*aspect_*scale_,{"▐▌"},color);
+        }
       }
       if(i%2==0)for(double cy=5;cy<y-2;cy+=.8)world_text(x-4,cy,"┆",d.shadow);
       if(i%3==0)world_art(x-5,y+1.8,{"╔═══════════════════════╗","║  ╭───╮  ╭───╮  ╭───╮  ║","║  │ ░ │  │ ░ │  │ ░ │  ║","║  ╰───╯  ╰───╯  ╰───╯  ║","╟───────────────────────╢","║ ╲                   ╱ ║","║  ╲                 ╱  ║","    ╲               ╱"},d.stone);
       else if(i%3==1)world_art(x-3,y+1.8,{"┬─────────────────┬","│ ┌─────┐ ┌─────┐ │","│ │ ░░░ │ │ ░░░ │ │","│ └─────┘ └─────┘ │","├─┬─┬─┬─┬─┬─┬─┬─┬─┤","╰─┴─┴─┴─┴─┴─┴─┴─┴─╯","  ╲             ╱"},d.shadow);
       if(i%4==2)world_art(x-3,y-3.5,{"╭──────╮ ╭──────╮","│ ▯  ▯ │ │ ▯  ▯ │","╰──┬───╯ ╰──┬───╯","   │        │"},d.stone);
-    }
-    for(const auto &platform:grid_.platforms)if(std::abs(platform.dx)>2) {
-      auto car=platform.at(state_.elapsed);
-      world_art(car.x+.5,car.y+.6,{"╭──────────────────────╮","│ ▯ ▯ ▯ ▯  ║  ▯ ▯ ▯ ▯  │","│          ║           │","╰──◉───────╨───────◉───╯"},d.stone);
     }
     if(grid_.template_id==76)world_art(3,47,{"╭─────────────────────────╮",tr("│  PRZYSTANEK SZKOLENIOWY │","│     PRACTICE STOP       │"),"╰───────────┬─────────────╯","            │"},d.light);
     if(grid_.template_id==77) {

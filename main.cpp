@@ -2724,6 +2724,8 @@ private:
         // Sparse masonry/plate seams retain a solid collision silhouette.
         if(solid==255 && (int(std::floor(wx*2))+int(std::floor(wy))*3)%47==0) {
           c.glyph=grid_.district==1?"▥":"▓";
+          c.background=district.stone;
+          c.rgb=blend_light(district.stone,district.shadow,.42);
         }
         return c;
       }

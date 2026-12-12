@@ -153,3 +153,40 @@
       }
     }
   }
+
+  void draw_coil_spring(const SpringPad &spring,size_t index) {
+    const auto [left,y]=screen(spring.x,spring.y-.01);
+    const int width=std::max(3,screen(spring.right(),spring.y).first-left);
+    const double age=state_.elapsed-state_.last_spring_time;
+    const bool active=state_.last_spring==int(index)&&age>=0&&age<.24;
+    const bool compressed=active&&age<.07;
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    if(y<4||y>=rows_-3)return;
+    for(int i=0;i<width;++i) {
+      const bool end=i==0||i==width-1;
+      const int x=left+i;
+      if(x<0||x>=cols_||buffer_[y][x].color==Color::Hazard)continue;
+      if(buffer_[y][x].color!=Color::Player)
+        put(y,x,{end?(i?"╯":"╰"):"═",Color::Text,false,false,0,d.accent,0x43333a});
+      if(y>4)put(y-1,x,{compressed?"━":i%2?"╲":"╱",Color::Text,false,false,0,
+                          active?0xffefb7u:0xe6bf74u});
+      if(active&&!compressed&&!end)structure_cell(x,y-2,"˙",0xffd18c);
+    }
+  }
+
+  void draw_vent_feed(const PulseHazard &vent) {
+    const auto [x,y]=screen(vent.area.x+vent.area.w*.5,vent.area.bottom());
+    if(x<-1||x>=cols_+1)return;
+    const int end=std::min(rows_-3,y+8);
+    for(int sy=std::max(4,y);sy<end;++sy) {
+      const bool clamp_ring=(sy-y)%4==2;
+      for(int i=-1;i<=1;++i) {
+        if(x+i<0||x+i>=cols_)continue;
+        auto &cell=buffer_[sy][x+i];
+        if(cell.color!=Color::Solid&&!scenery_space(x+i,sy))continue;
+        const uint32_t metal=vent.active(state_.elapsed)?0xdf8a58:0x92573e;
+        put(sy,x+i,{clamp_ring?"═":i==0?"║":"│",Color::Decor,false,false,0,
+                    clamp_ring?0xbd9161u:metal,0x482c29});
+      }
+    }
+  }

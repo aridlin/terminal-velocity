@@ -10,6 +10,20 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    for(int district:{1,2})for(int id:{-1,district*12}) {
+      auto area=id<0?iceworld::build_settlement(district):iceworld::build_room(id,73,district);
+      auto shot=new_state(area);shot.menu=false;shot.adventure.door_left=0;
+      update_camera(shot,area,110,27,2.,10.);
+      RenderGrid(area,shot,34,110,2.).draw();
+      int windows=0,terrain=0;
+      for(const auto &row:frame)for(const auto &cell:row) {
+        windows+=district==1?cell.background==0x573021:cell.background==0x5e443f;
+        terrain+=cell.color==Color::Player&&cell.braille_mask;
+      }
+      ui_check(windows>0&&terrain>0,"district lighting stays behind landing edges in settlements and traversal rooms");
+    }
+  }
+  {
     AdventureSession catalogue(options,{});
     catalogue.profile.language=iceberg::Language::English;
     catalogue.unlock_achievement(iceberg::Achievement::DockChat);

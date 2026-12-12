@@ -1,12 +1,12 @@
   void draw_estate_tram(const MovingPlatform &platform,const Rect &tram) {
     const double row=aspect_*scale_;
-    const double left=platform.base.x-platform.dx;
-    const double right=platform.base.right()+platform.dx;
+    const double left=platform.base.x-std::abs(platform.dx);
+    const double right=platform.base.right()+std::abs(platform.dx);
     const double track_y=tram.y+3*row;
     std::string rail="╞";
     for(int i=1;i<int((right-left)/scale_)-1;++i)rail+=(i%4==0?"╪":"═");
     world_art(left,track_y,{rail+"╡"},0x71647d);
-    const int docked=platform.stop(state_.elapsed);
+    const int docked=platform.tram?platform.stop(state_.elapsed):0;
     world_art(left+2*scale_,tram.y+row,{"╥","║",docked==-1?"●":"○","╨"},docked==-1?0xefcd74:0x71647d);
     world_art(right-scale_,tram.y+row,{"╥","║",docked==1?"●":"○","╨"},docked==1?0xefcd74:0x71647d);
 
@@ -16,6 +16,16 @@
       roof+="━";
       windows+=(i%5==0?"│":i%5==1?"▐":i%5==4?"▌":"░");
       sill+=(i==2||i==cells-3?"●":"─");
+    }
+    const auto [start,roof_row]=screen(tram.x,tram.y);
+    for(double stop:{left,right-scale_}) {
+      auto [rail_x,rail_y]=screen(stop,track_y);
+      for(int y=std::max(4,rail_y+1);y<rows_-3;++y)
+        structure_cell(rail_x,y,"║",0x6a5569);
+    }
+    for(int x=start;x<start+cells;++x) {
+      structure_cell(x,roof_row+1," ",0xe4b877,(x-start)%5==0?0x493040:0x75463b);
+      structure_cell(x,roof_row+2," ",0x8c6571,0x412c40);
     }
     world_text(tram.x,tram.y,roof+"╮",0xe4ad68);
     world_art(tram.x,tram.y+row,{windows+"│",sill+"╯"},0xc0a487,true);
