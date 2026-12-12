@@ -88,7 +88,13 @@
     const int cells=std::max(2,int(deck.w/scale_));
     std::string cap="╞";
     for(int i=1;i<cells-1;++i)cap+=i%2?"━":"╪";
-    world_text(left,deck.y,cap+"╡",stop==0?ram:amber);
+    const bool primed=state_.player.piston_prime>0. && state_.player.support>=0 &&
+      &grid_.platforms[size_t(state_.player.support)]==&piston;
+    if(primed) {
+      world_text(left,deck.y-row,"↑",amber);
+      world_text(left+deck.w-scale_,deck.y-row,"↑",amber);
+    }
+    world_text(left,deck.y,cap+"╡",primed?0xffefb7:stop==0?ram:amber);
   }
 
   void draw_archive_drawers() {

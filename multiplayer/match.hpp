@@ -47,7 +47,7 @@ struct Match {
       const uint64_t switches=players[0]->grid.switch_flags|players[1]->grid.switch_flags;
       for(size_t n=0;n<std::min(players[0]->state.platform_armed_at.size(),players[1]->state.platform_armed_at.size());++n) {
         const double a=players[0]->state.platform_armed_at[n],b=players[1]->state.platform_armed_at[n];
-        const double shared=a>0&&b>0?std::min(a,b):std::max(a,b);
+        const double shared=a==0.?b:b==0.?a:std::min(a,b);
         for(auto &p:players)p->state.platform_armed_at[n]=shared;
       }
       const int checkpoint=std::max(players[0]->state.checkpoint,players[1]->state.checkpoint);

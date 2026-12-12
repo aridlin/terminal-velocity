@@ -792,6 +792,12 @@ int main(int argc,char **argv) {
     for(int tick=0;tick<20;++tick)world_step(waiting,pot_room,{},1./120);
     check(waiting.player.support==0&&waiting.platform_armed_at.front()>0.&&
           waiting.platform_armed_at.back()==0.,"landing arms only the touched planter");
+    auto smash=waiting;
+    world_step(smash,pot_room,{.fast_fall=true},1./120);
+    world_step(smash,pot_room,{},1./120);
+    check(!pot.available(smash,0,smash.elapsed)&&smash.player.vy>=12.&&
+          pot.available(smash,1,smash.elapsed)&&pot.available(smash,0,smash.elapsed+2.5),
+          "Down smashes only the supporting planter and it regrows");
     auto hopping=waiting;
     Controls jump;jump.jump_pressed=jump.jump_held=true;
     world_step(hopping,pot_room,jump,1./120);
@@ -1034,6 +1040,14 @@ int main(int argc,char **argv) {
     jump_right(2);
     drive({},8);
     check(pistons.state.player.support==3,"an ordinary jump boards the first pressure lift");
+    auto launch=pistons.state,piston_drop=launch;
+    for(int tick=0;tick<8;++tick)world_step(launch,pistons.grid,{.fast_fall=true},1./120);
+    Controls fire;fire.fast_fall=fire.jump_pressed=fire.jump_held=true;
+    world_step(launch,pistons.grid,fire,1./120);
+    check(launch.player.support<0&&launch.player.vy<-32.&&launch.player.dash_available,
+          "priming the piston launches a high jump without consuming dash");
+    for(int tick=0;tick<24;++tick)world_step(piston_drop,pistons.grid,{.fast_fall=true},1./120);
+    check(piston_drop.player.support<0&&piston_drop.player.vy>0.,"holding Down alone still drops through a piston");
     drive({},19);
     check(pistons.state.player.support==3&&std::abs(pistons.state.player.rect().bottom()-33.5)<.01,
       "the first pressure lift carries the courier to its upper stop");

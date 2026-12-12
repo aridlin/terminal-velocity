@@ -46,7 +46,7 @@ SSH: `ssh -t gra@prol.aridlin.pl`. Play as a guest or sign in with your website 
 | A/D or left/right | Move |
 | Space, W or up | Jump. Hold for height or reach toward a ledge after a dash. On a vine, release direction and steer with or against the swing, then jump to launch. |
 | X or Shift + direction | Dash |
-| S/down | Tap at speed on solid ground to slide. Jump during the slide to carry speed. Fast fall in the air or drop through a moving platform. |
+| S/down | Tap at speed on solid ground to slide. Jump during the slide to carry speed. Fast fall in the air, smash fragile footing or drop through a moving platform. Press Down + Jump on a pressure piston to launch. |
 | E/F | Talk, operate machinery, collect a task object |
 | B | Detailed illustrated inspection of a nearby object or character; B closes without operating it; reading gauges records their evidence |
 | E/Enter | Continue dialogue/inspection text or leave a completed room |

@@ -149,6 +149,7 @@ struct Player {
   double vine_release_left = 0.;
   double drop_left = 0.0;
   double momentum_left = 0, dash_jump_left = 0, wall_bounce_left = 0;
+  double piston_prime = 0;
   double lift_x = 0, lift_y = 0, lift_left = 0;
 
   Rect rect() const { return Rect{x, y, kPlayerWidth, kPlayerHeight}; }
@@ -449,7 +450,8 @@ struct MovingPlatform {
   static constexpr double CrackTime = .55, RestoreTime = 2.9;
   double crack_age(const GameState &state, size_t index, double time) const {
     const double start = state.platform_armed_at[index];
-    return start > 0 ? time - start : RestoreTime;
+    // A stomp during the first half second can backdate a crack past time zero.
+    return start != 0 ? time - start : RestoreTime;
   }
   bool available(const GameState &state, size_t index, double time) const {
     if (!fragile) return true;
@@ -1034,6 +1036,7 @@ void reset_player(GameState &state) {
   state.player.support = -1;
   state.player.drop_left = 0;
   state.player.momentum_left = state.player.dash_jump_left = state.player.wall_bounce_left = 0;
+  state.player.piston_prime = 0;
   state.player.lift_x = state.player.lift_y = state.player.lift_left = 0;
   state.won = false;
   state.result_recorded = false;
@@ -1474,13 +1477,24 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
   int deaths = s.deaths;
   int carried_support = -1;
   p.drop_left = std::max(0.0, p.drop_left - dt);
+  const bool machinery = g.adventure_level && !s.reference_movement && !c.restart;
+  if (!machinery || !c.fast_fall || p.support<0 || size_t(p.support)>=g.platforms.size() ||
+      !g.platforms[p.support].pressure_piston) p.piston_prime=0.;
   if (p.support >= 0 && size_t(p.support) < g.platforms.size()) {
     const auto &platform = g.platforms[p.support];
     auto old = platform.at(before_time), now = platform.at(before_time + dt);
     if (!platform.available(s, size_t(p.support), before_time + dt)) {
       p.grounded = false;
       p.support = -1;
-    } else if (c.fast_fall) {
+    } else if (c.fast_fall && !(platform.pressure_piston && machinery &&
+                                 p.piston_prime < .15 && !c.dash_pressed)) {
+      if (machinery && platform.fragile && !p.down_held) {
+        // Leave one physics tick for the crack cue, then use the usual debris and regrowth.
+        const double start=before_time+1.5*dt-MovingPlatform::CrackTime;
+        s.platform_armed_at[p.support]=start==0.?-1e-9:start;
+        p.vy=std::max(p.vy,12.);
+      }
+      p.piston_prime=0.;
       p.drop_left = .22;
       p.grounded = false;
       p.support = -1;
@@ -1494,6 +1508,13 @@ void world_step(GameState &s, const EngineGrid &g, Controls c, double dt) {
         p.vx = run_speed;
         p.lift_x = (p.x - before_x) / dt;
         p.lift_y = (now.y - old.y) / dt;
+        if (platform.pressure_piston && c.fast_fall && machinery) {
+          p.piston_prime+=dt;
+          if (c.jump_pressed) {
+            p.lift_y=-12.;
+            p.piston_prime=0.;
+          }
+        }
         p.lift_left = .12;
       } else {
         p.x += now.x - old.x;

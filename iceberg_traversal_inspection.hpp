@@ -16,8 +16,8 @@ inline constexpr TraversalInspection StockCrate{
    "Board the crate as it nears the rack. Jump from its far stop to the next shelf."},iceberg::TraversalStudy::Sling};
 inline constexpr TraversalInspection PressurePiston{
   {"Tłok ciśnieniowy","Pressure piston"},
-  {"Gdy tłok zatrzyma się przy pomoście, wskocz na głowicę. Zejdź na następnym poziomie.",
-   "Board the piston head when it stops at the landing. Step off at the next level."},iceberg::TraversalStudy::Piston};
+  {"Gdy tłok zatrzyma się przy pomoście, wskocz na głowicę. Naciśnij jednocześnie dół i skok, by wybić się wysoko.",
+   "Board the piston head when it stops at the landing. Press Down and Jump together for a high launch."},iceberg::TraversalStudy::Piston};
 inline constexpr TraversalInspection TurbineDraft{
   {"Strumień z turbiny","Turbine draft"},
   {"Prąd powietrza narasta i słabnie. Wejdź, gdy strumień jest mocny, i daj się ponieść. Podczas zrywu wiatr cię nie pcha.",

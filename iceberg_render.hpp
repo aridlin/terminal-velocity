@@ -42,6 +42,7 @@
     const int support=state_.player.support;
     if(support<0||size_t(support)>=grid_.platforms.size())return {};
     const auto &platform=grid_.platforms[size_t(support)];
+    if(platform.pressure_piston)return tr("Dół + skok · Wyrzut","Down + Jump · Launch");
     if(!platform.fragile||platform.crack_age(state_,size_t(support),state_.elapsed)>=MovingPlatform::CrackTime)
       return {};
     if(platform.icy||platform.rime_shelf)return tr("Lód pęka · Skacz!","Ice cracking · Jump!");
