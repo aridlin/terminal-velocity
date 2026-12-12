@@ -450,8 +450,12 @@ int main(int argc,char **argv) {
           [=](const iceberg::TourStop &stop){return stop.room==room&&stop.source==source;});
         return int(found-iceberg::DebugTour.begin());
       };
+      check(session.grid.template_id==601&&session.grid.platforms.size()==3&&
+        session.grid.platforms.back().harbor_sling&&session.state.player.x==74.,
+        "the latest sample starts beneath the working crane");
+      session.load_tour_scene(sample_for(iceberg::NightPlatformTemplate,TourStopSource::NightPlatform));
       check(session.grid.template_id==iceberg::NightPlatformTemplate,
-        "the latest sample opens the Platform 11 waiting room");
+        "the Platform 11 waiting room remains available in the tour");
       session.load_tour_scene(sample_for(101));
       const auto mug_sample=session.tour_scene;
       using iceberg::SideFlag;

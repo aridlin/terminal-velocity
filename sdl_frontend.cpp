@@ -1068,6 +1068,7 @@ int terminal_window_main(int argc,char **argv) {
       options.no_save=args.smoke||!screenshot.empty();options.mute|=options.no_save;
       AdventureSession session(options,options.no_save?std::filesystem::path{}:iceberg::SaveStore::default_file());
       if(scene=="play")session.state.menu=false;
+      if(scene=="parkour")session.start_tour(int(iceberg::DebugTourLatest));
       if(options.no_save&&(scene.rfind("room:",0)==0||scene.rfind("mission:",0)==0)) {
         bool mission=scene.rfind("mission:",0)==0;
         int id=std::atoi(scene.c_str()+(mission?8:5));

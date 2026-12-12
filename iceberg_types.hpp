@@ -553,7 +553,7 @@ struct RouteView {
   bool branching=false, available=false;
   Text place;
 };
-enum class TourStopSource { Course, Settlement, Basement, NightWindow, ArchiveReader, NightPlatform };
+enum class TourStopSource { Course, Settlement, Basement, NightWindow, ArchiveReader, NightPlatform, QuayLesson };
 struct TourStop {
   int district,room;
   double entry_x, entry_floor;
@@ -625,12 +625,30 @@ inline constexpr std::array DebugTour{
   TourStop{4,104,104,50,{"Podnieś doniczkę i pomóż ślimakowi","Lift the pot and help the snail"},TourStopSource::Settlement,{"Ślimak w Ogrodach","Gardens snail"}},
   TourStop{1,101,29,48,{"Zabierz kubek z rury i oddaj go Witkowi","Take the mug from the pipe and return it to Witek"},TourStopSource::Settlement,{"Kubek Witka","Witek’s mug"}},
   TourStop{3,NightPlatformTemplate,8,48,{"Poczekalnia linii 11","Line 11 waiting room"},TourStopSource::NightPlatform,{"Peron 11","Platform 11"}},
+  TourStop{0,601,74,49,{"Wjedź windą na żuraw i przeskocz na skrzynię","Take the lift up the crane and jump onto the crate"},
+    TourStopSource::QuayLesson,{"Żuraw nad promem","Crane above the ferry"}},
+  TourStop{0,500,44,49,{"Wskocz na wyrzutnię poczty i odbierz listy","Jump onto the mail launcher and collect the letters"}},
+  TourStop{0,507,51,48,{"Odbij się od markiz po obu stronach windy","Bounce off the canopies on either side of the lift"}},
+  TourStop{0,511,46,50,{"Skacz po sznurach nad odpływem","Climb the drying lines across the outflow"}},
+  TourStop{1,12,23,52,{"Wskocz w parę i wykonaj dwa ukośne zrywy","Jump into the steam and dash diagonally between shelves"}},
+  TourStop{1,19,27,49,{"Wjedź windą i skacz po skrzyniach","Ride the hoist and jump between the crates"}},
+  TourStop{2,29,37,48,{"Biegnij po markizach. Skocz z końca dachu.","Run across the awnings. Jump from the roof edge."}},
+  TourStop{2,31,51,50,{"Skocz w lewo na balkon, potem w prawo na dach","Jump left onto the balcony, then right onto the roof"}},
+  TourStop{3,43,62,44,{"Skocz w lewo na regał. Na górze wysuń szuflady.","Jump left onto the rack. Extend the drawers upstairs."}},
+  TourStop{3,46,78,48,{"Wjedź regałem i pociągnij za uchwyt","Ride the rack up and pull the drawer handle"}},
+  TourStop{4,48,52,50,{"Skocz w lewo na kwiat i złap pnącze","Jump left onto the bloom, then catch the vine"},
+    TourStopSource::Course,{"Kwiat pod pergolą","Bloom beneath the trellis"}},
+  TourStop{4,59,50,50,{"Odbij się od kwiatu. Puść pnącze u szczytu.","Bounce on the bloom. Release at the top of the swing."}},
+  TourStop{5,60,54.5,51,{"Przytrzymaj skok pod uchwytem. Skocz w prawo na lód.","Hold Jump under the tow. Jump right onto the ice."},
+    TourStopSource::Course,{"Wyciąg nad dachami","Rooftop cable tow"}},
+  TourStop{5,67,46.5,44,{"Złap uchwyt i zeskocz w prawo","Catch the tow and jump off to the right"}},
+  TourStop{5,71,78.5,48,{"Zeskocz z wyciągu w lewo i wyhamuj na lodzie","Jump left off the tow and brake on the ice"}},
   TourStop{5,CrownSentinel,18,48,{"Strażnik Korony — finał","Crown Sentinel — finale"},TourStopSource::Course,{"Strażnik Korony","Crown Sentinel"}},
 };
 // Keep the quick action pointed at the newest featured sample, independently of list order.
 inline constexpr auto DebugTourLatest = [] {
   for(size_t i=0;i<DebugTour.size();++i)
-    if(DebugTour[i].source==TourStopSource::NightPlatform)return i;
+    if(DebugTour[i].source==TourStopSource::QuayLesson)return i;
   return DebugTour.size();
 }();
 static_assert(DebugTourLatest<DebugTour.size());

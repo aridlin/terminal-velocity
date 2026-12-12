@@ -404,6 +404,8 @@ public:
       profile.task_items[1]=stop.room==102?iceberg::side_flag(iceberg::SideFlag::Roster):0;
       grid=iceworld::build_settlement(district);
       place_side_stories();
+    } else if(stop.source==iceberg::TourStopSource::QuayLesson) {
+      grid=iceworld::build_harbor_lesson_v4();
     } else if(stop.source==iceberg::TourStopSource::NightPlatform) {
       profile.task_items[1]=0;
       grid=iceworld::build_hidden(iceberg::NightPlatform);

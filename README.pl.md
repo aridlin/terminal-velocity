@@ -89,6 +89,8 @@ Wybierz **Ustawienia → 6 Zapisy i przegląd zmian**, aby przełączać się mi
 
 **Przegląd zmian** pozwala wypróbować przykładowe pokoje i zobaczyć, co się w nich zmieniło. Wyjście prowadzi do kolejnego przykładu. W menu pauzy zmienisz pokój strzałkami **↑ / ↓**. Klawisz **M** wraca do listy. Postęp w przeglądzie nie jest zapisywany.
 
+W przeglądzie naciśnij **N**, żeby rozpocząć serię tras parkourowych przy żurawiu portowym. **R** przywraca początkowe położenie ruchomych platform i rozpoczyna pokój od nowa. Wersję SDL można też uruchomić z opcjami `--terminal-view --scene parkour`.
+
 ## Dźwięk i SSH
 
 Nagrania muzyczne, woda przystani, maszyny ciepłowni, kroki po różnych materiałach i sygnały postaci używają wspólnego silnika audio. W ustawieniach **1/2/3** zmienia poziom muzyki/efektów/otoczenia, **4** wybiera odblokowany strój. Źródła, licencje, modyfikacje i sumy kontrolne są w [credits](assets/audio/CREDITS.txt) i [manifeście](assets/audio/manifest.json).

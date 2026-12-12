@@ -89,6 +89,8 @@ Open **Settings → 6 Saves and debug tour** to switch between three save slots.
 
 **Debug tour** in the same menu lets you play selected room templates and read what changed. Go through the exit to continue to the next sample. While paused, use **↑ / ↓** to change rooms. Press **M** to return to the list. The tour does not write to any save slot.
 
+In the tour picker, press **N** to start the parkour sequence at the harbor crane. Press **R** to restart a room with the moving platforms back at their starting positions. The SDL launcher also accepts `--terminal-view --scene parkour`.
+
 ## Sound and SSH
 
 Recorded music, harbor water, heating machinery, material footsteps and character cues share the same engine in both frontends. Settings have separate music/effects/ambience levels and outfit selection. **1/2/3** cycles the volume groups; **4** cycles unlocked outfits.
