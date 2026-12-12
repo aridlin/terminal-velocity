@@ -538,14 +538,14 @@ void test_district_circuit(bool chase) {
     require(!game.state.blackout.moving&&game.state.elapsed==0.,"the pursuit waits for movement");
     game.tick({.move=1},.05);
     const auto &wave=game.state.blackout;
-    const float far=wave.intensity(game.state.player.x);
+    const float starting_intensity=wave.intensity(game.state.player.x);
     game.tick({.pause=true},.05);
     const double frozen=wave.front;
     for(int n=0;n<20;++n)game.tick({},.05);
     require(wave.front==frozen&&game.state.paused,"pause freezes the blackout");
     game.tick({.confirm=true},.05);
     for(int n=0;n<8;++n)game.tick({},.05);
-    require(wave.intensity(game.state.player.x)>far&&game.music_track()==1,"approaching danger raises the synchronized score");
+    require(wave.intensity(game.state.player.x)>starting_intensity&&game.music_track()==1,"approaching danger raises the synchronized score");
     for(int n=0;n<20;++n)game.tick({},.05);
     require(game.state.deaths==1&&!wave.moving&&game.state.elapsed==0.,"capture resets just this leg and waits");
   }
