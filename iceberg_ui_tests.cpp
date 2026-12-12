@@ -10,6 +10,27 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto route=iceworld::build_harbor_mission(0);
+    auto shot=new_state(route);
+    shot.camera_x=10.;shot.camera_y=34.;
+    RenderGrid(route,shot,34,110,2.).draw();
+    auto count=[&](const std::string &mark,uint32_t color){
+      int n=0;
+      for(const auto &row:frame)for(const auto &c:row)n+=c.glyph==mark&&c.rgb==color;
+      return n;
+    };
+    ui_check(count("╱",iceberg::Districts[0].accent)>0&&count("▪",0x9fe5c6)==0,"a closed shutter has visible slats");
+    route.switch_flags=3;
+    RenderGrid(route,shot,34,110,2.).draw();
+    ui_check(count("╱",iceberg::Districts[0].accent)==0&&count("▪",0x9fe5c6)==1,"the gate retracts into its lit housing");
+    shot.camera_x=116.;shot.camera_y=25.;
+    RenderGrid(route,shot,34,110,2.).draw();
+    ui_check(count("▥",0x8ee0dd)==1&&ui_text(frame).find("╥")!=std::string::npos,"a live refill hangs from its power feed");
+    shot.refill_cooldown[0]=1.;
+    RenderGrid(route,shot,34,110,2.).draw();
+    ui_check(count("▥",0x8ee0dd)==0&&count("┴",0x597781)==1,"spent refills retain the empty fixture");
+  }
+  {
     auto runner=game.state;
     runner.adventure.door_left=0;runner.menu=false;
     auto &p=runner.player;

@@ -257,14 +257,6 @@
       world_art(12,42,{"╔════════════╗",tr("║ DYŻUR  24h ║","║ ON DUTY 24h║"),"╚════════════╝"},d.light);
     } else {
       draw_room_identity();
-      // Structural supports and props follow authored pads rather than a
-      // screen-space pattern, giving every route a recognizable silhouette.
-      for(size_t i=0;i<grid_.route_points.size();++i) {
-        auto [x,y]=grid_.route_points[i];
-        if(i%3==0)world_art(x-1,y+2,{"╲     ╱"," ╲   ╱","  ╲ ╱","   ╳","  ╱ ╲"," ╱   ╲"},d.shadow);
-        if(i%4==1)world_art(x-2,y-4,{" ╭────╮"," │ ▥▥ │"," │ ▥▥ │"," ╰─┬──╯","   │"},d.stone);
-        if(i%5==2)world_art(x-3,y-3,{"╔═══════╗","║ ▣ ▣ ▣ ║","╚═══════╝"},d.stone);
-      }
       if(grid_.room_role==iceberg::RoomRole::Finale)
         world_art(55,32,{"      ╭──────────────╮","══════╡ ▓▓▓▓▓▓▓▓▓▓▓▓ ╞══════","      │   ╭────╮     │","      │   │ ◉  │     │","      │   ╰────╯     │","      ╰───┬────┬─────╯","          │    │","          │    │"},d.stone);
     }
@@ -373,6 +365,7 @@
     draw_walkway_supports();
     if(grid_.district==1)for(const auto &vent:grid_.pulses)draw_vent_feed(vent);
     draw_ferry_channel();
+    for(auto [x,y]:grid_.refills)draw_supply_drop(x,y);
     draw_contact_shadow();
     draw_landing_dust();
     draw_iceberg_landmarks();
@@ -474,7 +467,7 @@
     }
     for(size_t i=0;i<grid_.checkpoint_points.size();++i) {
       auto [x,y]=grid_.checkpoint_points[i];
-      prop_art(x,y+kPlayerHeight,{"╭─╮",int(i)<=state_.checkpoint?"│▣│":"│□│","╰┬╯"," │ "},int(i)<=state_.checkpoint?d.accent:d.stone);
+      draw_signal_lamp(x,y+kPlayerHeight,int(i)<=state_.checkpoint);
       if(int(i)==state_.checkpoint&&state_.adventure.lamp_left>0) {
         double radius=(.8-state_.adventure.lamp_left)*5;
         world_text(x-radius,y-1.2,"·",d.light);world_text(x+radius,y-1.2,"·",d.light);
@@ -485,7 +478,7 @@
       bool closed=(grid_.switch_flags&gate.flag)!=gate.flag;
       const auto &v=state_.adventure;
       double left=closed?1.:((gate.flag&v.machinery_changed)&&v.machinery_left>0?std::max(0.,1-(v.machinery_duration-v.machinery_left)/.7):0.);
-      for(double y=gate.area.y;y<gate.area.y+gate.area.h*left;y+=.6)world_text(gate.area.x,y,"▒▒▒",d.accent);
+      draw_shutter(gate,left);
     }
     for(const auto &pulse:grid_.pulses) {
       if(pulse.kind==PulseKind::Flytrap)draw_flytrap(pulse);
