@@ -137,6 +137,8 @@ struct Player {
   double dash_time_left = 0.0;
   double landing_dash_left = 0.0;
   double dash_link_left = 0.;
+  double slide_left = 0., slide_cooldown = 0.;
+  bool down_held = false, queue_slide = false;
   std::optional<Ledge> ledge;
   double ledge_climb_left = 0.0;
   double ledge_lock_left = 0.0;
@@ -1012,6 +1014,8 @@ void reset_player(GameState &state) {
   state.player.dash_time_left = 0.0;
   state.player.landing_dash_left = 0.0;
   state.player.dash_link_left = 0.;
+  state.player.slide_left = state.player.slide_cooldown = 0.;
+  state.player.down_held = state.player.queue_slide = false;
   state.player.ledge.reset();
   state.player.vine=-1;
   state.player.vine_release_left=0.;
@@ -1171,6 +1175,10 @@ bool update_step(GameState &state, const EngineGrid &grid,
     return false;
   }
 
+  const bool pressed_down = controls.fast_fall && !player.down_held;
+  player.down_held = controls.fast_fall;
+  player.slide_left = std::max(0., player.slide_left - dt);
+  player.slide_cooldown = std::max(0., player.slide_cooldown - dt);
   player.wall_lock_left = std::max(0.0, player.wall_lock_left - dt);
   player.jump_buffer_left = std::max(0.0, player.jump_buffer_left - dt);
   player.dash_buffer_left = std::max(0.0, player.dash_buffer_left - dt);
@@ -1233,12 +1241,19 @@ bool update_step(GameState &state, const EngineGrid &grid,
   // the floor. No extra dash charge, off-edge jump or delayed input.
   if (controls.move * player.vx < 0 || player.vy != 0. || player.drop_left > 0.)
     player.dash_link_left = 0.;
+  if (remember_direction && pressed_down && player.dash_time_left > 0. &&
+      player.dash_time_left <= kDashLinkTime && player.vy == 0.)
+    player.queue_slide = true;
+  if ((player.dash_time_left <= 0. && player.dash_link_left <= 0.) ||
+      controls.move * player.vx < 0 || player.vy != 0. || controls.jump_pressed)
+    player.queue_slide = false;
   const bool link = remember_direction && player.dash_link_left > 1e-9 &&
                     controls.jump_pressed && !controls.dash_pressed && !grid.dash_locked() &&
                     player.vx * controls.move > kMaxRunSpeed;
   const double carry = player.dash_link_left / kDashLinkTime;
   player.dash_link_left = std::max(0., player.dash_link_left - dt);
   if (player.dash_time_left > 0.0 || link) {
+    player.slide_left = 0.;
     // These techniques apply to adventure physics, leaving legacy time records
     // comparable. The input window is forgiving; the route decides difficulty.
     if (grid.adventure_level && player.jump_buffer_left > 0) {
@@ -1305,6 +1320,29 @@ bool update_step(GameState &state, const EngineGrid &grid,
     return true;
   }
 
+  // Sliding is a speed technique on hard ground. Down on a one-way
+  // deck, in flight or on a ledge retains its traversal meaning.
+  // A dash skims the floor without setting grounded. Accept Down on its
+  // last few ticks only when there is still a solid floor below the boots.
+  bool skim = false;
+  if ((pressed_down || player.queue_slide) && player.dash_link_left > 0.) {
+    auto probe = player.rect();
+    probe.y += .015;
+    for (const auto &tile : grid.solid_rects_near(probe)) skim |= probe.intersects(tile);
+  }
+  const bool runway = remember_direction && (player.grounded || skim) && player.support < 0 &&
+                       player.drop_left <= 0. && !grid.dash_locked() &&
+                       player.vine < 0 && !player.ledge && player.vx * controls.move >= 0.;
+  if (!runway || std::abs(player.vx) < 1.) player.slide_left = 0.;
+  if (runway && (pressed_down || skim) && player.slide_cooldown <= 0. &&
+      std::abs(player.vx) >= kMaxRunSpeed * .85) {
+    player.slide_left = .36;
+    player.slide_cooldown = .60;
+    player.facing = player.vx > 0 ? 1 : -1;
+    player.vx = player.facing * std::min(23., std::abs(player.vx) + 4.5);
+    player.dash_link_left = 0.;
+  }
+  player.queue_slide = false;
   const int touching_wall = player.grounded ? 0 : wall_dir(grid, player);
   player.wall_coyote_left = std::max(0., player.wall_coyote_left - dt);
   if (player.grounded)
@@ -1320,6 +1358,10 @@ bool update_step(GameState &state, const EngineGrid &grid,
 
   if (player.jump_buffer_left > 0.0) {
     if (player.grounded || player.coyote_left > 0.0) {
+      if (player.slide_left > 0.) {
+        player.slide_left = 0.;
+        player.momentum_left = .42;
+      }
       player.vy = -kJumpSpeed;
       player.grounded = false;
       player.coyote_left = 0.0;
@@ -1344,7 +1386,9 @@ bool update_step(GameState &state, const EngineGrid &grid,
   const bool better_grip=ice&&remember_direction&&state.adventure.mode!=iceberg::Mode::Trial&&
     (state.adventure.cosmetics&iceberg::DockBoots);
   const double ice_accel=better_grip?72.:46.,ice_friction=better_grip?34.:20.;
-  if (controls.move != 0 && player.wall_lock_left <= 0.0) {
+  if (player.slide_left > 0.) {
+    player.vx = approach_zero(player.vx, (ice ? 5. : 13.) * dt);
+  } else if (controls.move != 0 && player.wall_lock_left <= 0.0) {
     player.facing = controls.move;
     const double apex_bonus =
         (std::abs(player.vy) < 3.0 && !player.grounded) ? kApexAccelBonus : 0.0;
@@ -1383,6 +1427,7 @@ bool update_step(GameState &state, const EngineGrid &grid,
   if (player.grounded) {
     player.dash_available = true;
   }
+  if (!player.grounded || std::abs(player.vx) < 1.) player.slide_left = 0.;
   if (grid.adventure_level && !state.reference_movement) catch_ledge(player,grid,controls);
   player.x =
       clamp(player.x, 0.0,
@@ -1788,7 +1833,9 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     audio.play(AudioCue::Checkpoint);
   if (s.won && !was_won)
     audio.play(AudioCue::Win);
-  if (p.grounded && before.grounded && std::abs(p.vx) > 2) {
+  if (p.slide_left > 0. && before.slide_left <= 0.)
+    s.dust = {p.x + kPlayerWidth * .5, p.y + kPlayerHeight, .62, .18};
+  if (p.grounded && before.grounded && p.slide_left <= 0. && std::abs(p.vx) > 2) {
     s.step_distance += std::abs(p.x - before.x);
     if (s.step_distance > kFootstepSpacing) {
       s.step_distance = 0;

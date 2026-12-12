@@ -46,7 +46,7 @@ Domyślne wejście linuksowe używa zdarzeń naciśnięcia i zwolnienia klawiszy
 | A/D lub lewo/prawo | Ruch |
 | Spacja, W lub góra | Skok; przytrzymanie zwiększa wysokość |
 | X lub Shift + kierunek | Zryw |
-| S/dół | Szybkie opadanie; zejście przez ruchomą platformę |
+| S/dół | W biegu na stałym podłożu rozpocznij ślizg. Skocz w trakcie ślizgu, by zachować prędkość. W powietrzu szybko opadnij, na ruchomej platformie zeskocz w dół. |
 | E/F | Rozmowa, obsługa maszyny, zabranie przedmiotu zadania |
 | B | Oględziny z osobną, szczegółową ilustracją; B zamyka bez obsługi maszyny; odczyt manometrów zapisuje dowód |
 | E/Enter | Dalsza rozmowa/opis oględzin albo przejście po ukończeniu sali |

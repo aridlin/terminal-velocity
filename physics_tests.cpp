@@ -49,8 +49,55 @@ GameState replay(int hz) {
   }
   return s;
 }
+void test_slide() {
+  auto g=flat();g.adventure_level=true;
+  for(int dir:{-1,1}) {
+    auto s=new_state(g);s.player.x=90;
+    Controls run;run.move=dir;
+    ticks(s,g,run,45);
+    Controls down=run;down.fast_fall=true;
+    auto chain=s;
+    Controls dash=run;dash.dash_pressed=true;
+    ticks(chain,g,dash,17);ticks(chain,g,down,1);ticks(chain,g,run,6);
+    check(chain.player.slide_left>0. && chain.player.grounded && chain.player.vx*dir>22.,
+          "Down near the end of a ground dash banks speed into a slide");
+    auto launch=run;launch.jump_pressed=launch.jump_held=true;
+    ticks(chain,g,launch,12);
+    check(chain.player.vx*dir>22.&&!chain.player.grounded,"dash to slide to jump preserves banked speed");
+    auto off=s;off.player.y-=8;off.player.grounded=false;
+    ticks(off,g,dash,17);ticks(off,g,down,1);ticks(off,g,run,6);
+    check(!off.player.grounded&&off.player.slide_left==0.,"no phantom slide on an air dash");
+    auto reference=s;reference.reference_movement=true;
+    ticks(reference,g,down,1);
+    check(reference.player.slide_left==0.,"reference route keeps its original acceleration");
+    auto held=s;
+    ticks(held,g,down,90);
+    check(held.player.slide_left==0.,"holding Down cannot retrigger the slide");
+    FixedStepper input;
+    auto tap=run;tap.fast_fall_pressed=true;
+    input.advance(s,g,tap,.001);input.advance(s,g,run,1./120);
+    check(s.player.slide_left>0. && s.player.vx*dir>16.,"a short Down tap at running speed starts a slide");
+    auto stop=s;Controls brake;brake.move=-dir;
+    ticks(stop,g,brake,1);
+    check(stop.player.slide_left==0.&&stop.player.vx*dir<s.player.vx*dir,"steering back brakes immediately");
+    ticks(s,g,run,7);
+    auto jump=run;jump.jump_held=jump.jump_pressed=true;
+    const auto speed=s.player.vx;
+    ticks(s,g,jump,18);
+    check(!s.player.grounded&&s.player.slide_left==0.&&s.player.vx==speed&&speed*dir>15.&&s.player.can_dash(),
+          "a slide jump carries speed without spending a dash");
+    Controls retry;retry.restart=true;
+    ticks(s,g,retry,1);
+    check(s.player.slide_cooldown==0.&&!s.player.down_held,"retry clears slide state");
+    auto air=new_state(g);air.player.x=90;air.player.y-=1;air.player.vx=dir*kMaxRunSpeed;air.player.grounded=false;
+    ticks(air,g,down,26);
+    check(air.player.grounded&&air.player.slide_left==0.,"fast fall alone never initiates a slide on landing");
+  }
+}
+
 int main() {
   try {
+    test_slide();
     auto g = flat();
     auto s = new_state(g);
     ticks(s, g, {}, 120);

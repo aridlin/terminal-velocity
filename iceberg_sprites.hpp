@@ -98,6 +98,9 @@
       } else {
         pixels[4]={leg,leg,leg,leg};pixels[5]={boot,0,0,boot};
       }
+    } else if(p.slide_left>0.) {
+      pixels={{0,0,0,0},{0,0,0,0},{coat,coat,0,0},
+        {skin,0x51474b,0,0},{bag,body,skin,boot},{bag,leg,leg,boot}};
     } else if(actor.dust.life>.17&&actor.dust.strength>.25) {
       pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,0x51474b,0},
         {bag,body,body,skin},{leg,body,body,leg},{boot,0,0,boot}};
@@ -115,12 +118,12 @@
         else {pixels[4]={leg,leg,leg,0};pixels[5]={boot,0,0,boot};}
       }
     }
-    if(v.pickup_left>.4&&p.grounded) {
+    if(v.pickup_left>.4&&p.grounded&&p.slide_left<=0.) {
       pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,body,0},{bag,body,body,skin},{0,leg,leg,skin},{boot,0,boot,0}};
     }
     // Keep the optional scarf inside the silhouette. Dash afterimages
     // are drawn separately behind the courier by world_cell.
-    if(v.cosmetics&iceberg::HarborScarf)pixels[1][0]=0x7bd9b7;
+    if((v.cosmetics&iceberg::HarborScarf)&&p.slide_left<=0.)pixels[1][0]=0x7bd9b7;
     if(p.facing<0)for(auto &row:pixels)std::reverse(row.begin(),row.end());
     pixel_sprite(feet-3,x,pixels);
     if(v.cosmetics&0x3f0000u)paint_text(feet-2,x+1,"✦",0xf3ce82);
