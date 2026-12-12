@@ -636,6 +636,26 @@ inline void add_estate_balconies(EngineGrid &room) {
   }
 }
 
+inline void add_estate_upper_routes(EngineGrid &room) {
+  if(room.district!=2||room.generation_fallback==2)return;
+  const auto decks=room.platforms.size(),pads=room.springs.size();
+  if(room.template_id==31) {
+    // Equal travel and opposite phases keep the cable length constant.
+    room.platforms.push_back({.base={42.,43.,6.,.5},.dy=4.,.period=6.,.phase=.5,.estate_balcony=true});
+    room.platforms.push_back({.base={57.,38.,6.,.5},.dy=4.,.period=6.,.estate_balcony=true});
+    room.platforms.push_back({.base={72.5,31.25,7.,.5},.dy=.18,.period=4.,.clothesline=true});
+  } else if(room.template_id==29) {
+    room.springs.emplace_back(41.,44.6,5.,.5,17.,-39.,true);
+    room.springs.emplace_back(67.,35.3,5.,.5,11.,-29.,true);
+  } else return;
+  const auto route=verify_route(room);
+  if(route.complete&&route.deaths==0)room.verification_policy=route.policy;
+  else {
+    room.platforms.resize(decks);
+    room.springs.erase(room.springs.begin()+pads,room.springs.end());
+  }
+}
+
 inline void add_estate_masonry(EngineGrid &room) {
   if(room.district!=2||room.room_role!=iceberg::RoomRole::Traverse)return;
   const auto &layout=iceworld::pattern(room.template_id);

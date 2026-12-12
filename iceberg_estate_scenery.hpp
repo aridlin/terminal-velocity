@@ -1,6 +1,75 @@
 // RenderGrid member: suspended homes have lit windows, balcony rails and
 // overhead cables; their silhouettes stay behind solid walking surfaces.
+  // The two cages share a head beam and one continuous return cable. The
+  // pulley faces track cable travel, including the pause at each landing.
+  void draw_balcony_pair(const MovingPlatform &lift,const Rect &deck) {
+    const auto [left,floor]=screen(deck.x,deck.y);
+    const int end=screen(deck.right(),deck.y).first-1;
+    const int axle=(left+end)/2;
+    const int beam=screen(0,26.).second;
+    const bool west=lift.base.x<50.;
+    const bool docked=lift.stop(state_.elapsed)!=0;
+    const int rotation=int(std::round(lift.offset(state_.elapsed)*8.))*(west?1:-1);
+    const uint32_t cable=0xb69b87,frame=0x856677;
+    if(west) {
+      const int start=screen(41.,0.).first,finish=screen(64.,0.).first;
+      const int first=screen(45.,0.).first,last=screen(60.,0.).first;
+      for(int x=start;x<=finish;++x) {
+        structure_cell(x,beam-2,x>=first&&x<=last?"─":" ",cable);
+        structure_cell(x,beam,(x-start)%6?"═":"╪",frame,0x443146);
+        structure_cell(x,beam+1,(x-start)%2?"╱":"╲",0x6a5060,0x35283b);
+      }
+      for(int x:{start,finish}) {
+        const int base=screen(0,x==start?50.:34.).second;
+        if(x==start)for(int post=start;post<=first;++post)
+          structure_cell(post,base-1,post==start?"╚":"═",frame,0x372b40);
+        for(int y=beam;y<base&&y<rows_-3;++y) {
+          structure_cell(x,y,(y-beam)%6?"║":"╫",frame,0x372b40);
+          structure_cell(x+1,y,"│",0x5d485a);
+        }
+      }
+    }
+    for(int y=beam+1;y<floor-3&&y<rows_-3;++y)
+      structure_cell(axle,y,(y+rotation)%4?"│":"╫",cable);
+    static constexpr const char *spokes[]{"─","╱","│","╲"};
+    world_art(deck.x+deck.w*.5-2*scale_,26.-2*scale_*aspect_,{"╭───╮","│   │","╰─┬─╯"},0xc89368,true);
+    world_text(deck.x+deck.w*.5,26.-scale_*aspect_,spokes[(rotation+8)%4],0xffdea6);
+    for(int x=left;x<=end;++x) {
+      const bool side=x==left||x==end;
+      structure_cell(x,floor-3,side?(x==left?"╭":"╮"):x==axle?"┴":"─",0xb08474);
+      for(int y=floor-2;y<floor;++y)
+        structure_cell(x,y,side?"│":y+1==floor?(x-left)%3?"─":"┬":" ",0x966d72,0x312639);
+      structure_cell(x,floor+1,side?(x==left?"╰":"╯"):"─",frame,0x4c3546);
+    }
+    const int width=std::max(3,end-left+1);
+    std::string rail="╞";
+    for(int i=2;i<width;++i)rail+="━";
+    world_text(deck.x,deck.y,rail+"╡",docked?0xffd69d:0xd9a995);
+    world_text(deck.x+deck.w*.5,deck.y+scale_*aspect_,docked?"●":"○",docked?0xb7e6ac:0xd9a995);
+  }
+
+  void draw_estate_service_line(const Rect &line) {
+    // Bolt the clotheslines to brickwork at the nearest end of each run.
+    const auto [first,y]=screen(line.x,line.y);
+    const int last=first+int(line.w/scale_)-1;
+    const bool high=line.y<33.;
+    for(int x:{first,last}) {
+      const bool west=x==first;
+      const double support=grid_.template_id==31?(west?71.:81.):
+        high?(west?65.:85.):(west?27.:50.);
+      const double floor=grid_.template_id==31?(west?34.:29.):
+        high?(west?46.:25.):(west?49.:43.);
+      const auto [post,base]=screen(support,floor);
+      const int cap=std::min(base-2,y-1);
+      for(int r=cap;r<base&&r<rows_-3;++r)structure_cell(post,r,r==base-1?"╨":"║",0x947281);
+      for(int i=std::min(x,post);i<=std::max(x,post);++i)
+        structure_cell(i,cap,i==post?"╥":"─",0x9b7a82);
+      for(int r=cap+1;r<y;++r)structure_cell(x,r,"│",0x947281);
+    }
+  }
+
   void draw_estate_balcony(const MovingPlatform &lift,const Rect &deck) {
+    if(grid_.template_id==31){draw_balcony_pair(lift,deck);return;}
     const double row=aspect_*scale_;
     const double limit=lift.base.y-lift.dy,center=deck.x+deck.w*.5;
     const int width=std::max(5,int(deck.w/scale_));
@@ -40,6 +109,7 @@
   }
 
   void draw_estate_clothesline(const Rect &line,size_t index) {
+    if(grid_.template_id==26||grid_.template_id==31)draw_estate_service_line(line);
     const double row=aspect_*scale_;
     const auto count=int(line.w/scale_);
     std::string rope="╞";
@@ -63,10 +133,17 @@
     constexpr uint32_t frame=0xb78980,canvas=0xad6675,stripe=0xe8c79d;
     const double row=aspect_*scale_;
     const double support_y=awning.y+row;
-    const double anchor_x=awning.x<50.?43.:63.;
-    const double anchor_y=awning.x<50.?49.:36.;
+    const bool bazaar=grid_.template_id==29;
+    const double anchor_x=bazaar?(index==0?40.:65.):awning.x<50.?43.:63.;
+    const double anchor_y=bazaar?(index==0?48.:35.):awning.x<50.?49.:36.;
     draw_scenery_pipe({{anchor_x,anchor_y},{anchor_x,support_y},{awning.right()-scale_,support_y}},frame);
 
+    if(bazaar) {
+      const double center=awning.x+awning.w*.5;
+      const double foot=index==0?center:68.;
+      draw_scenery_pipe({{foot,support_y},{foot,index==0?48.:45.}},0x885766);
+      world_art(center-4*scale_,support_y+row,{" ◒ ▧ ◒ ","╞═════╡"},0xc28762);
+    }
     const double age=state_.elapsed-state_.last_spring_time;
     const bool moving=state_.last_spring==int(index)&&age<.24;
     const int cells=std::max(4,int(awning.w/scale_));
@@ -76,9 +153,12 @@
       const bool edge=i==0||i==cells-1;
       const bool bowed=moving&&age<.085&&!edge;
       const double y=awning.y+(bowed?row:0.);
-      world_text(x,y,edge?(i==0?"╭":"╮"):bowed?(i<center?"╲":"╱"):"━",
-                 i%2==0?stripe:canvas);
-      world_art(x,y+row,{edge?"│":i%2==0?"▥":"▒"},i%2==0?stripe:canvas);
+      const auto [col,top]=screen(x,y);
+      const bool pale=i/3%2==0;
+      const char *lip=edge?(i==0?"╭":"╮"):bowed?(i<center?"╲":"╱"):"━";
+      if(top>=4&&top<rows_-3)
+        put(top,col,{lip,Color::Text,false,false,0,pale?stripe:0xf19589u,pale?0xad7857u:0x9d4537u});
+      world_art(x,y+row,{edge?"│":"▀"},pale?stripe:canvas);
     }
     if(moving&&age>=.085)
       world_art(awning.x+center*scale_,awning.y-row,{age<.16?"✧":"·"},stripe);
@@ -131,10 +211,18 @@
           world_art(x-5+(7+7*window)*scale_,cornice+(3+4*level)*aspect_*scale_,{"▐▌"},color);
         }
       }
-      if(i%2==0)for(double cy=5;cy<y-2;cy+=.8)world_text(x-4,cy,"┆",d.shadow);
+      // Tie the rear apartment bays to the slab above them.
+      if(i%3!=2) {
+        const double left=x-(i%3==0?5.:3.);
+        const int width=i%3==0?25:19;
+        const double cap=y+1.8;
+        back_facade(left,cap+6*aspect_*scale_,width,6,0x302438);
+        for(double edge:{left,left+(width-1)*scale_})
+          draw_scenery_pipe({{edge,y+1.},{edge,cap+6*aspect_*scale_}},0x755976);
+      }
       if(i%3==0)world_art(x-5,y+1.8,{"╔═══════════════════════╗","║  ╭───╮  ╭───╮  ╭───╮  ║","║  │ ░ │  │ ░ │  │ ░ │  ║","║  ╰───╯  ╰───╯  ╰───╯  ║","╟───────────────────────╢","║ ╲                   ╱ ║","║  ╲                 ╱  ║","    ╲               ╱"},d.stone);
       else if(i%3==1)world_art(x-3,y+1.8,{"┬─────────────────┬","│ ┌─────┐ ┌─────┐ │","│ │ ░░░ │ │ ░░░ │ │","│ └─────┘ └─────┘ │","├─┬─┬─┬─┬─┬─┬─┬─┬─┤","╰─┴─┴─┴─┴─┴─┴─┴─┴─╯","  ╲             ╱"},d.shadow);
-      if(i%4==2)world_art(x-3,y-3.5,{"╭──────╮ ╭──────╮","│ ▯  ▯ │ │ ▯  ▯ │","╰──┬───╯ ╰──┬───╯","   │        │"},d.stone);
+      if(i%4==2)world_art(x-3,y-4*aspect_*scale_,{"╭──────╮ ╭──────╮","│ ▯  ▯ │ │ ▯  ▯ │","╰──┬───╯ ╰──┬───╯","   │        │"},d.stone);
     }
     if(grid_.template_id==76)world_art(3,47,{"╭─────────────────────────╮",tr("│  PRZYSTANEK SZKOLENIOWY │","│     PRACTICE STOP       │"),"╰───────────┬─────────────╯","            │"},d.light);
     if(grid_.template_id==77) {

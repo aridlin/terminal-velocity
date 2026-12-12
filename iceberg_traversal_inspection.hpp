@@ -26,6 +26,10 @@ inline constexpr TraversalInspection SteamVent{
   {"Zawór parowy","Steam vent"},
   {"Przed wyrzutem pary zawór klika i puszcza małe obłoki. Przejdź po wyrzucie, kiedy rura ucichnie.",
    "The valve clicks and gives off wisps before a blast. Cross after the blast when the pipe goes quiet."},iceberg::TraversalStudy::Vent};
+inline constexpr TraversalInspection LinkedBalconies{
+  {"Balkony z przeciwwagą","Counterweighted balconies"},
+  {"Gdy lewy balkon się wznosi, prawy opada. Przeskocz przez środkowy dach i wjedź drugim balkonem na górę.",
+   "As the left balcony rises, the right one descends. Cross the middle roof and ride the other balcony up."},iceberg::TraversalStudy::Balcony};
 inline constexpr TraversalInspection CableBalcony{
   {"Balkon na linie","Cable balcony"},
   {"Balkon zatrzymuje się przy końcach liny. Wejdź z podestu, przejedź nad ulicą i wysiądź po drugiej stronie.",
@@ -119,7 +123,7 @@ inline const TraversalInspection *nearby_traversal_inspection(const EngineGrid &
   for(size_t i=0;i<room.platforms.size();++i) {
     const auto &deck=room.platforms[i];
     const auto *description=deck.harbor_sling?(room.template_id==19?&StockCrate:&CargoSling):deck.pressure_piston?&PressurePiston:
-        deck.estate_balcony?&CableBalcony:deck.archive_rack?&RisingRack:
+        deck.estate_balcony?(room.template_id==31?&LinkedBalconies:&CableBalcony):deck.archive_rack?&RisingRack:
         deck.fragile&&(deck.icy||deck.rime_shelf)?&BrittleIce:nullptr;
     if(!description)continue;
     consider(deck.at(state.elapsed),*description);

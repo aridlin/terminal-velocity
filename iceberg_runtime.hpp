@@ -315,6 +315,7 @@ public:
     add_estate_awnings(room);
     add_estate_balconies(room);
     add_estate_masonry(room);
+    add_estate_upper_routes(room);
   }
   static void apply_harbor_mechanics(EngineGrid &room) {
     add_harbor_cargo_sling(room);

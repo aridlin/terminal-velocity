@@ -220,6 +220,33 @@ struct RoofRun {
     return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
   }
 };
+void test_estate_rooftops() {
+  RoofRun climb(31,51,50);
+  const auto &decks=climb.grid.platforms;
+  require(decks.size()==6&&decks[3].estate_balcony&&decks[4].estate_balcony&&decks[5].clothesline,
+    "the counterweight climb retains the three original lifts");
+  for(int i=0;i<720;++i) {
+    const double t=i/120.;
+    if(std::abs(decks[3].at(t).y+decks[4].at(t).y-81.)>1e-8)
+      throw std::runtime_error("the paired balconies changed their total cable length");
+  }
+  climb.run(59,-1,true);climb.run(230);
+  require(climb.state.player.support==3,"the first balcony rises to the middle apartment");
+  climb.run(75,1,true);climb.run(55);climb.run(70,1,true);climb.run(230);
+  require(climb.state.player.support==4,"the counterweight is a working second balcony");
+  climb.run(51,1,true);climb.run(80);climb.run(74,1,true);climb.run(60);
+  require(climb.state.player.support==5,"the upper line bridges the laundry gap");
+  climb.run(58,1,true);climb.run(68);
+  require(climb.landed(29,4),"a street token and three rooftop tokens are reachable without dashing");
+  RoofRun stalls(29,37,48);
+  stalls.run(428,1,true);stalls.run(128,1,true);stalls.run(50);
+  require(stalls.state.last_spring==1&&stalls.landed(34,3),"the market links both striped canopies and all three tokens at running speed");
+  for(auto *route:{&climb,&stalls}) {
+    const auto report=verify_route(route->grid);
+    require(report.complete&&report.deaths==0,"the original street remains open under the Estate shortcut");
+  }
+}
+
 void test_heatworks_rooftops() {
   RoofRun steam(12,23,52);
   steam.run(143,1,true);steam.run(65);
@@ -372,6 +399,7 @@ int main() {
     test_harbor_sling_and_surge();
     test_harbor_rooftops();
     test_heatworks_rooftops();
+    test_estate_rooftops();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {
