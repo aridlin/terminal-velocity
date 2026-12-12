@@ -21,8 +21,8 @@
       if(cell.color!=Color::Default&&cell.color!=Color::Decor)continue;
       if(cell.background==water_surface_background||cell.background==water_depth_background)continue;
       const int altitude=horizon-y;
-      const int far=far_x+x+4,near=near_x+x+9;
-      const int tower=far/12,face=far%12,house=near/15,col=near%15;
+      const int wall_x=far_x+x+4,housing_x=near_x+x+9;
+      const int tower=wall_x/12,face=wall_x%12,house=housing_x/15,col=housing_x%15;
       const int roof=roofs[house%12],peak=peaks[tower%12];
       // The blue open space is brightest just over the distant rooftops.
       const double fog=clamp((20.-altitude)/14.,0.,1.);
@@ -292,10 +292,12 @@
         structure_cell(mast+step,jib+8-step,"╱",0x587a83);
         structure_cell(mast+step+1,jib+8-step,"╱",0x334f60);
       }
-      const int drop=screen(106,37).second;
-      for(int y=std::max(4,head+1);y<drop;++y)structure_cell(boom-2,y,"│",0x758890);
-      structure_cell(boom-2,drop,"╰",0xb19465);
-      structure_cell(boom-1,drop,"╯",0xb19465);
+      // The landing is cantilevered off the west side of the mast.
+      const int bracket=screen(85,34).second;
+      for(int j=0;j<6;++j) {
+        structure_cell(mast-3-j,bracket+5-j,"╲",0x6a8a91);
+        structure_cell(mast-4-j,bracket+5-j,"╲",0x3c5962);
+      }
     }
   }
   void draw_quay_transit() {
@@ -335,5 +337,62 @@
         if(i>=2&&i<=21)structure_cell(x,rail-1,i==3||i==20?"◉":"▀",i==3||i==20?0x718189:0x1b2b35,0x14232e);
       }
       if(car)structure_cell(start+24,rail-2,"─",0x55646b);
+    }
+  }
+  // Freight trolley above the lesson ferry. The track is fixed to the
+  // crane, the fall lines move with the trolley, and the deck is exactly
+  // the top of the crate carried by world_step.
+  void draw_freight_trolley(const MovingPlatform &lift,const Rect &deck) {
+    const auto [left,floor]=screen(deck.x,deck.y);
+    const int right=screen(deck.right()-.001,deck.y).first;
+    const int axle=(left+right)/2;
+    const auto [mast,beam]=screen(91.8,21.);
+    const int end=screen(lift.base.right()+lift.dx,21.).first+2;
+    const auto [pier,landing]=screen(91.8,29.);
+    const bool waiting=lift.stop(state_.elapsed)!=0;
+    constexpr uint32_t steel=0x5c808c,iron=0x2d4d5b;
+    constexpr uint32_t wood=0x975e3c,band=0xd3965d,cleat=0x563d33;
+    uint32_t lamp=waiting?0xace2ae:0xf5bd69;
+    for(int y=std::max(4,beam-4);y<landing&&y<rows_-3;++y) {
+      for(int i=-2;i<=1;++i) {
+        const bool edge=i==-2||i==1;
+        structure_cell(pier+i,y,edge?"║":(y-beam)&1?"╲":"╱",edge?steel:0x416676,iron);
+      }
+    }
+    for(int x=std::max(0,mast-12);x<=end&&x<cols_;++x) {
+      const int i=x-mast;
+      structure_cell(x,beam-2,"▄",0x6b858c);
+      structure_cell(x,beam-1,i%6==0?"║":(i/3)%2?"╲":"╱",steel,iron);
+      structure_cell(x,beam,"▀",0x748e93,0x243e49);
+      if(i<-5) {
+        structure_cell(x,beam+1,"▥",0x465964,iron);
+        structure_cell(x,beam+2,"▄",0x3f515d,iron);
+      }
+    }
+    for(int i=-3;i<=3;++i) {
+      structure_cell(axle+i,beam,std::abs(i)==2?"◉":"═",band,cleat);
+      structure_cell(axle+i,beam+1,i==0?"▪":"▀",i==0?lamp:band,cleat);
+    }
+    for(int side:{-1,1}) {
+      int corner=side<0?left+1:right-1;
+      for(int y=std::max(4,beam+2);y<floor&&y<rows_-3;++y) {
+        const int run=std::min(floor-y-1,std::abs(axle-corner)-2);
+        int x=corner-side*run;
+        structure_cell(x,y,run<std::abs(axle-corner)-2?(side<0?"╱":"╲"):"│",0x86a8b0);
+      }
+    }
+    for(int x=std::max(0,left);x<cols_&&x<=right;++x) {
+      bool rim=x==left||x==right;
+      bool bound=x==left+2||x==right-2;
+      if(floor>=4&&floor<rows_-3)
+        put(floor,x,{"▔",Color::Text,false,false,0,0xffdb94,cleat});
+      for(int j=1;j<=3;++j) {
+        int y=floor+j;
+        if(y<4||y>=rows_-3)continue;
+        const char *part=rim?"║":bound?(j==1?"▪":"│"):j==3?"▄":x==axle&&j==2?"↑":"─";
+        const uint32_t ink=bound?0xb3abb0:rim||j==3?cleat:band;
+        put(y,x,{part,Color::Text,false,false,0,ink,bound?0x52636c:wood});
+      }
+      if(rim)structure_cell(x,floor-1,"▣",lamp,iron);
     }
   }

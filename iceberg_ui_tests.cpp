@@ -1916,6 +1916,9 @@ int main(){try {
           ferry.elapsed=(phase+1)*1.7;
           RenderGrid(lesson,ferry,rows,cols,2.).draw();
           const auto label=language==iceberg::Language::English?"→/← Jump · ○ Wait":"→/← Skacz · ○ Czekaj";
+          ui_check(count_map("↔",0xe8b773)==1&&
+            ui_text(frame).find(language==iceberg::Language::English?"↔ Sling":"↔ Zawiesie")!=std::string::npos,
+            "the upper cargo crossing is marked separately from the ferry");
           ui_check(count_map("@",0xffd68a)==1&&count_map("▱",0xe4ad68)==1&&
             count_map("○",0xb18b61)==(phase==0?2:1)&&count_map("→",0xb0e4a8)==(phase==-1?1:0)&&
             count_map("←",0xb0e4a8)==(phase==1?1:0)&&ui_text(frame).find(label)!=std::string::npos,

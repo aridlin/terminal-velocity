@@ -87,7 +87,10 @@
     if(remaining_token)add_feature(tr("● Żeton","● Token"),0xedc278);
     const bool has_slings=std::any_of(grid_.platforms.begin(),grid_.platforms.end(),
       [](const auto &deck){return deck.harbor_sling;});
-    if(has_slings)add_feature(tr("↕ Zawiesie","↕ Cargo sling"),0xe8b773);
+    const bool across=std::any_of(grid_.platforms.begin(),grid_.platforms.end(),
+      [](const auto &deck){return deck.harbor_sling&&deck.dx!=0.;});
+    const bool paired_sling=lesson_signals&&across;
+    if(has_slings&&!paired_sling)add_feature(across?tr("↔ Zawiesie","↔ Cargo sling"):tr("↕ Zawiesie","↕ Cargo sling"),0xe8b773);
     if(has_balconies)add_feature(tr("↕ Balkon","↕ Balcony lift"),0xe5bfa1);
     if(has_awnings)add_feature(tr("↗ Markizy","↗ Awnings"),awning_color);
     if(has_planter)add_feature(tr("▱ Donica","▱ Planter"),planter_color);
@@ -267,7 +270,17 @@
     }
     // Water is a background layer so ice, hazards and markers stay visible above it.
     for(const auto &basin:grid_.water_basins) {
-      const int surface=row(basin.top()),bottom=row(std::nextafter(basin.bottom(),basin.top()));
+      const int bottom=row(std::nextafter(basin.bottom(),basin.top()));
+      int surface=row(basin.top());
+      // A compressed map can round both the boat and water into a single
+      // cell. Reserve the next row of this basin for its waterline.
+      if(has_ferries&&surface<bottom)for(size_t i=0;i<grid_.platforms.size();++i)if(ferry(i)) {
+        const auto &deck=grid_.platforms[i].base;
+        if(deck.x>=basin.left()&&deck.x<basin.right()&&deck.y<basin.top()&&row(deck.y)==surface) {
+          ++surface;
+          break;
+        }
+      }
       const int start=column(basin.left()),end=column(std::nextafter(basin.right(),basin.left()));
       for(int y=surface;y<=bottom;++y)for(int x=start;x<=end;++x) {
         auto &background=buffer_[first+y][left+x].background;
@@ -312,7 +325,7 @@
         for(int y=row(platform.base.y-range);y<=row(platform.base.y+range);++y)
           if(map[size_t(y)][size_t(x)]==' ')map[size_t(y)][size_t(x)]=':';
       }
-      if(platform.archive_trolley||platform.chute_leaf) {
+      if(platform.archive_trolley||platform.chute_leaf||(platform.harbor_sling&&platform.dx!=0.)) {
         const double center=platform.base.x+platform.base.w*.5;
         for(int n=0;n<=16;++n) {
           const double fraction=n/8.-1;
@@ -555,7 +568,7 @@
     }
     if(has_slings)for(const auto &deck:grid_.platforms)if(deck.harbor_sling) {
       const auto r=deck.at(state_.elapsed);
-      mark(r.x+r.w*.5,r.top(),"↕",0xe8b773);
+      mark(r.x+r.w*.5,r.top(),deck.dx!=0.?"↔":"↕",0xe8b773);
     }
     for(const auto &vine:grid_.vines) {
       const auto [x,y]=vine.tip(state_.elapsed);
@@ -664,8 +677,14 @@
       paint_text(legend,2,name,leaf?0xb6d778:ferry_color);
       const int separator=2+int(glyphs(name).size());
       paint_text(legend,separator," · ",0xc7d9df);
-      paint_text(legend++,separator+3,has_chute_leaf?tr("≈ Rynna","≈ Flume"):tr("┄ Trasa","┄ Route"),
-        has_chute_leaf?flume_route_color:ferry_route_color);
+      const auto route=has_chute_leaf?tr("≈ Rynna","≈ Flume"):tr("┄ Trasa","┄ Route");
+      paint_text(legend,separator+3,route,has_chute_leaf?flume_route_color:ferry_route_color);
+      if(paired_sling) {
+        const int end=separator+3+iceberg::cell_length(route);
+        paint_text(legend,end," · ",0xc7d9df);
+        paint_text(legend,end+3,tr("↔ Zawiesie","↔ Sling"),0xe8b773);
+      }
+      ++legend;
     }
     if(has_chute_leaf) {
       const auto ready=tr("● Gotowe","● Ready");

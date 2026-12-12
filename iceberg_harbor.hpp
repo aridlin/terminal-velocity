@@ -104,9 +104,16 @@ inline EngineGrid build_harbor_lesson_v4() {
   g.interactions.push_back({{8,51,4,4},InteractionKind::Note,0,{"Przeczytaj tabliczkę","Read sign"}});
   g.interactions.push_back({{43,48,4,4},InteractionKind::Note,1,{"Przeczytaj tabliczkę","Read sign"}});
   g.interactions.push_back({{76,45,4,4},InteractionKind::Note,2,{"Przeczytaj tabliczkę","Read sign"}});
-  g.platforms.push_back({{75,40,9,.5},0,3,3.2,0});
-  g.add_solid_rect(91,29,2,12);g.refills.push_back({88,35});
+  // The freight elevator descends within an ordinary jump of the quay.
+  // Its upper stop opens onto the mast landing. Keep the ferry at index 0
+  // and all released checkpoint, mail and token indices intact.
+  g.platforms.push_back({{75,41,9,.5},0,5,5.,.25});
+  g.add_solid_rect(85,33,6,1);
+  g.add_solid_rect(91,29,2,12);g.refills.push_back({88,31.5});
   g.add_solid_rect(95,30,12,2);g.sweets.push_back({103,28});
+  // The crane's load dwells at each end before the trolley reverses.
+  // A missed high jump still drops into the original crossing.
+  g.platforms.push_back({.base={115,33,7,.55},.dx=6,.dy=2,.period=7.2,.harbor_sling=true});
   g.interactions.push_back({{98,27,3,3},InteractionKind::Secret,1,{"",""}});
   g.add_hazard_rect(0,62,g.width(),2);
   return g;

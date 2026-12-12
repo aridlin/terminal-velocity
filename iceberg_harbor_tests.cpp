@@ -93,6 +93,30 @@ int main() {
     for(int tick=0;tick<360;++tick)world_step(riding,quay,{},1./120);
     check_harbor(riding.player.support==0&&sling.y-riding.player.rect().bottom()>12,"the quay sling lifts a rider to the high transfer");
     const auto lesson=iceworld::build_harbor_lesson_v4();
+    {
+      auto upper=new_state(lesson);
+      auto &p=upper.player;
+      p.x=74.;p.y=49.-kPlayerHeight;p.grounded=true;
+      auto run=[&](int ticks,int move=0,bool jump=false){
+        Controls c;c.move=move;c.jump_held=true;
+        for(int i=0;i<ticks;++i){
+          c.jump_pressed=jump&&i==0;
+          world_step(upper,lesson,c,1./120);
+        }
+      };
+      run(42,1,true);run(220);
+      check_harbor(p.support==1&&p.rect().bottom()<37.,"the quay lift receives a running jump and reaches the crane balcony");
+      run(50,1,true);run(44);
+      check_harbor(p.grounded&&std::abs(p.rect().bottom()-33.)<.01,"the crane balcony is reachable from the lift");
+      run(30,1);run(70,1,true);run(50);
+      run(90,1,true);run(37,1);run(125);
+      check_harbor(p.grounded&&p.x>100&&p.x<107,"the mast leads onto the upper crane walkway");
+      run(82,1,true);run(322);
+      check_harbor(p.support==2&&p.x>121,"the moving freight carries the courier across the channel");
+      run(140,1,true);run(110,1);
+      check_harbor(p.grounded&&p.x>132&&std::abs(p.rect().bottom()-43.)<.01&&upper.deaths==0,
+        "the upper crossing reaches the far roof without a dash or death");
+    }
     auto roof_view=new_state(lesson);
     roof_view.camera_x=164.3;
     roof_view.camera_y=33.2;

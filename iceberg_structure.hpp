@@ -33,7 +33,7 @@
         while(x<grid_.width()&&bottom(x))++x;
         if(x-start<3)continue;
         // The channel under the cargo arm must stay clear for the ferry.
-        if(grid_.template_id==601&&y==32&&start==95)continue;
+        if(grid_.template_id==601&&((y==32&&start==95)||(y==34&&start==85)))continue;
         int left=screen(start,y).first,right=screen(x,y).first;
         const int beam=4+int(std::ceil((y-state_.camera_y)/row-.125));
         const int span=right-left;
