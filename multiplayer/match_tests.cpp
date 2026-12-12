@@ -1,6 +1,7 @@
 #define TERMINAL_VELOCITY_NO_TUI_MAIN
 #include "../main.cpp"
 #include "match.hpp"
+#include "../iceberg_circuit_pilot.hpp"
 #include <source_location>
 int main(){
  party::Match race(party::Mode::Race,123),coop(party::Mode::Coop,123);
@@ -77,6 +78,56 @@ int main(){
  party::Match finished_before_drop(party::Mode::Race,1);finished_before_drop.started=true;finished_before_drop.connected={false,true};finished_before_drop.finish[0]=10;
  for(int tick=0;tick<3602;++tick)finished_before_drop.step({});
  check(finished_before_drop.forfeit_winner==0);
+ for(auto mode:{party::Mode::Race,party::Mode::Coop}) {
+  party::Match match(mode,73);match.connected={true,true};
+  std::array<Controls,2> votes{};
+  votes[0].dash_pressed=true;votes[1].confirm=true;
+  match.step(votes);
+  for(int tick=0;tick<370;++tick)match.step({});
+  check(!match.started&&match.countdown==3.&&match.status(0).find("Partner")!=std::string::npos);
+  votes[1]=votes[0];match.step(votes);
+  for(int tick=0;tick<365&&!match.started;++tick)match.step({});
+  check(match.pursuit&&match.room_count()==6);
+  match.connected[1]=false;
+  const auto front=match.players[0]->state.blackout.front;
+  match.step({});check(match.players[0]->state.blackout.front==front);
+  match.connected[1]=true;
+  if(mode==party::Mode::Coop) {
+    std::array<Controls,2> help{};help[0].interact=true;
+    match.step(help);
+    check(!match.rescue[0]&&match.rescue[1]&&match.players[1]->state.blackout.relief>7.);
+    match.step(help);check(match.players[1]->state.blackout.relief<8.);
+  }
+  std::array<Controls,2> retry{};retry[1].restart=true;
+  match.step(retry);
+  check(match.players[1]->state.deaths==1);
+  check(match.players[0]->state.deaths==int(mode==party::Mode::Coop));
+  std::array<int,2> last{},ticks{};
+  for(int tick=0;tick<4800&&!match.ended;++tick) {
+    std::array<Controls,2> move{};
+    for(int i=0;i<2;++i) {
+      if(match.finish[i]>=0)continue;
+      if(last[i]!=match.progress[i]){last[i]=match.progress[i];ticks[i]=0;}
+      // Distinct start times exercise same-room sharing and independent race clocks.
+      if(ticks[i]>=i*4)move[i]=circuit_input(match.players[i]->district,ticks[i]-i*4);
+      ++ticks[i];
+    }
+    match.step(move);
+    if(mode==party::Mode::Coop)check(match.progress[0]==match.progress[1]);
+  }
+  if(!match.ended)throw std::runtime_error("Blackout route stalled at "+std::to_string(match.progress[0])+","+std::to_string(match.progress[1]));
+  check(match.progress[0]==6&&match.progress[1]==6);
+  check(mode==party::Mode::Coop?match.finish[0]==match.finish[1]:match.finish[0]<match.finish[1]);
+  if(mode==party::Mode::Race) {
+    CellFrame results(24,std::vector<Cell>(34));
+    match.header(results,0,"123456");
+    for(int i=0;i<2;++i) {
+      std::string line;for(const auto &cell:results[21+i])line+=cell.glyph;
+      check(line.find(party::Match::format_time(match.finish[i]))!=std::string::npos);
+    }
+  }
+  std::cout<<"PASS blackout "<<(mode==party::Mode::Race?"race":"co-op")<<" with lobby vote, reconnect, retry and two control streams through all six districts\n";
+ }
  party::Lobby lobby;lobby.tick(8);lobby.tick(0);lobby.tick(256);
  check(lobby.submitted&&lobby.args.mode=="coop"&&lobby.args.room=="new");
  for(auto [cols,rows]:{std::pair{34,24},std::pair{60,20},std::pair{110,34}}){auto frame=lobby.draw(cols,rows);check(int(frame.size())==rows&&int(frame[0].size())==cols);}

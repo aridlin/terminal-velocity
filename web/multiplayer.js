@@ -47,7 +47,7 @@
     if(cell!==w*h)return;
    }else{if(event.data.byteLength!==8+w*h*16)return;for(let i=0;i<data.length;i++)data[i]=view.getUint32(8+i*4,true);}
    const flags=data[3];data[3]&=1;
-   window.Module?._web_party_audio?.((flags>>>1)&511,flags>>>24,document.hasFocus()?1:0);
+   window.Module?._web_party_audio?.((flags>>>1)&0x1ffff,flags>>>24,document.hasFocus()?1:0);
    lastFrame={data,w,h};window.tvFrame(data,w,h);
   };
   socket.onerror=()=>{error=text('Serwer jest niedostępny. M: wróć.','Server unavailable. M: return.');panel([text('MULTIPLAYER','MULTIPLAYER'),error]);};

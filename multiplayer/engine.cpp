@@ -64,7 +64,10 @@ int main(int argc,char **argv) {
       old_switches[slot]=p.grid.switch_flags;
       old_deaths[slot]=p.state.deaths;old_pickups[slot]=p.state.sweets_count();old_checkpoint[slot]=p.state.checkpoint;
       old_grounded[slot]=p.state.player.grounded;old_dash[slot]=dashing;old_progress[slot]=match.progress[slot];
-      const unsigned metadata=(cues<<1)|(unsigned(p.grid.district)<<24);
+      // Bits 10..17 carry the pressure mix. Older clients ignore these bits.
+      const unsigned pressure=match.pursuit&&!match.ended?
+        unsigned(std::round(255*p.state.blackout.intensity(p.state.player.x))):0;
+      const unsigned metadata=(cues<<1)|(pressure<<10)|(unsigned(p.grid.district)<<24);
       std::string bytes;
       auto put=[&](uint32_t value){for(int n=0;n<4;++n){bytes+=char(value&255);value>>=8;}};
       put(cols);put(rows);

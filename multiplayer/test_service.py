@@ -22,7 +22,7 @@ async def main():
  uri=os.environ.get('TV_MP_TEST_WS_URL',f'ws://{host}:{os.environ.get("TV_MP_TEST_WS_PORT","27889")}')
  origin=os.environ.get('TV_MP_TEST_ORIGIN','http://127.0.0.1:8877')
  tcp_port=int(os.environ.get('TV_MP_TEST_TCP_PORT','27890'))
- for mode in ['race','coop']:
+ for mode,blackout in [('race',False),('coop',False),('race',True),('coop',True)]:
   async with connect(uri,origin=origin) as one:
    await one.send(f'JOIN new {mode} 1 -')
    welcome=(await one.recv()).split();assert welcome[0]=='WELCOME';code=welcome[1];token=welcome[3]
@@ -32,7 +32,8 @@ async def main():
    assert (await reader.readexactly(n)).startswith(b'WELCOME ')
    async with connect(uri,origin=origin) as third:
     await third.send(f'JOIN {code} {mode} 1 -');assert (await third.recv()).startswith('ERROR ')
-   await one.send('I 256 76 34 1');writer.write(b'I 256 76 34 1\n');await writer.drain()
+   ready=32 if blackout else 256
+   await one.send(f'I {ready} 76 34 1');writer.write(f'I {ready} 76 34 1\n'.encode());await writer.drain()
    text=await frame(one);assert code in text
    # Keep both transports live through the countdown and exercise real inputs.
    # Draining both peers also catches a blocked worker/frame queue.
@@ -51,10 +52,11 @@ async def main():
      latest=await frame(one);samples+=1
      await asyncio.sleep(.025)
     assert ('RACE' if mode=='race' else 'CO-OP') in latest
+    assert ('BLACKOUT' in latest)==blackout,latest[:220]
     times=re.findall(r'([0-9]+\.[0-9]{2})s',latest)
     assert times and float(times[0])>=1, 'Match clock stalled: '+latest[:300]
     assert samples>=20, 'Insufficient live frames'
-    print('PASS',mode,'live countdown, clock and continuous browser/native frames',samples,'frames;',times[0]+'s match clock after',round(time.monotonic()-started,2),'s wall time')
+    print('PASS',mode,'blackout' if blackout else 'classic','live countdown, clock and continuous browser/native frames',samples,'frames;',times[0]+'s match clock after',round(time.monotonic()-started,2),'s wall time')
    except BaseException:
     drain.cancel();raise
    # Malformed native input must disconnect only the offender, preserving the match.

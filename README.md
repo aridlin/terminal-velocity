@@ -144,6 +144,8 @@ The original graphical frontend is retained with `--diagnostic`. The event, moun
 
 ## Online race and co-op (development)
 
-Choose Multiplayer from the main menu to create or join a private two-courier expedition. Race runs eight rooms with independent progress and finish times. Co-op shares machinery, pickups, fragile-platform state and checkpoints; both couriers must reach each exit. Confirm readiness with Enter/E. Matches use the host's real120Hz simulation and compressed30Hz Unicode frames, so network latency affects control response. Campaign saves and solo records are isolated.
+Choose Multiplayer from the main menu to create or join a private two-courier expedition. Race runs eight rooms with independent progress and finish times. Co-op shares machinery, pickups, fragile-platform state and checkpoints; both couriers must reach each exit. Confirm readiness with Enter/E. Matches use the host's real 120 Hz simulation and compressed 30 Hz Unicode frames, so network latency affects control response. Campaign saves and solo records are isolated.
+
+Both couriers choose the same route in the lobby. Press **Enter** for the classic eight rooms or **X** for six blackout districts. The blackout starts after the countdown. Race clocks and retries are independent. In co-op you share tokens, fragile surfaces and retries. Press **E** once per room to push the blackout away from your partner, even while waiting at the gate. Both couriers must reach the exit. Pause and map are disabled during a blackout match.
 
 The browser has Online race, Online co-op and Join room buttons with room entry inside the canvas, including a touch keypad. Native launch options and hosting instructions: [multiplayer/README.md](multiplayer/README.md). Public availability is verified separately from a successful build.

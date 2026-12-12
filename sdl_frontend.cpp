@@ -1577,7 +1577,8 @@ int online_window(const party::ConnectionArgs &args) {
       auto &client=*remote;
       if(now>=send_at){client.input(focused?held|pulse:0,cols,rows,args.english);pulse=0;send_at=now+std::chrono::milliseconds(16);}
       if(client.poll()){party_audio.set_environment(client.district);party::play_cues(party_audio,client.cues);}
-      party_audio.update(AudioScene::Play,2,std::min(.1,std::chrono::duration<double>(now-audio_at).count()),focused);audio_at=now;
+      party_audio.set_climax(client.pressure>0,client.pressure/255.f);
+      party_audio.update(AudioScene::Play,client.pressure?1:2,std::min(.1,std::chrono::duration<double>(now-audio_at).count()),focused);audio_at=now;
       color(ink);SDL_RenderClear(ren);
       if(!client.frame.empty()) {
         const int r=int(client.frame.size()),c=int(client.frame[0].size());

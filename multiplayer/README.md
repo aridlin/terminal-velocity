@@ -1,6 +1,6 @@
 # Online expeditions (development)
 
-Two couriers share an eight-room expedition. Race advances each courier independently and records their finishing order/time. Co-op shares machinery, pickups and checkpoints, and opens the next room once both reach the exit. Everyone confirms readiness before a common countdown. A disconnected player freezes the match for a30-second reconnect grace period; race then resolves by forfeit, while co-op ends without claiming completion. Reconnect uses an opaque per-slot token. Matches are isolated from campaign saves, achievements and solo records.
+Two couriers share an eight-room expedition. Race advances each courier independently and records their finishing order/time. Co-op shares machinery, pickups and checkpoints, and opens the next room once both reach the exit. Everyone confirms readiness before a common countdown. A disconnected player freezes the match for a 30-second reconnect grace period; race then resolves by forfeit, while co-op ends without claiming completion. Reconnect uses an opaque per-slot token. Matches are isolated from campaign saves, achievements and solo records.
 
 The host runs the real 120 Hz game simulation, collision, checkpoints, interactions and room generation. Clients send controls and receive compressed Unicode cell frames at 30 Hz; they cannot submit positions, switch flags or results. Network latency therefore affects input response. Desktop clients currently connect using the command below; browser creation/join setup is inside the canvas.
 
@@ -11,6 +11,8 @@ The host runs the real 120 Hz game simulation, collision, checkpoints, interacti
 ```
 
 A/D, Space, X/Shift, E, B, Tab, J, P, R retain their meanings. Enter marks ready. M or Q leaves on desktop; M/Escape leaves in the browser. U controls local recorded audio. The native main menu includes Multiplayer: create a race or co-op room, or join using a six-digit code. W/S chooses and changes digits, A/D moves the digit cursor, Enter confirms. Desktop mode defaults to English; the browser uses its current selected language. Launch options remain available.
+
+Both couriers choose the same route in the lobby. Press **Enter** for the classic eight rooms or **X** for six blackout districts. The blackout starts after the countdown. Race clocks and retries are independent. In co-op you share tokens, fragile surfaces and retries. Press **E** once per room to push the blackout away from your partner, even while waiting at the gate. Both couriers must reach the exit. Pause and map are disabled during a blackout match.
 
 ## Host
 

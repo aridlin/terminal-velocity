@@ -132,6 +132,8 @@ Wejście gościnne SSH: `ssh -t gra@prol.aridlin.pl`. Każda anonimowa wizyta ma
 
 ## Wyścig i współpraca online (wersja rozwojowa)
 
-Wybierz Multiplayer w menu głównym, aby utworzyć pokój dla dwóch kurierów lub dołączyć przez sześciocyfrowy kod. Wyścig ma osiem pokoi, osobny postęp i czas każdego gracza. Współpraca dzieli przełączniki, zebrane przedmioty, stan kruchych platform i punkty kontrolne; przy wyjściu muszą znaleźć się obaj kurierzy. Enter/E potwierdza gotowość. Serwer prowadzi symulację120Hz i wysyła skompresowane klatki Unicode30Hz; opóźnienie sieci wpływa na reakcję sterowania. Zapisy kampanii i rekordy solo są osobne.
+Wybierz Multiplayer w menu głównym, aby utworzyć pokój dla dwóch kurierów lub dołączyć przez sześciocyfrowy kod. Wyścig ma osiem pokoi, osobny postęp i czas każdego gracza. Współpraca dzieli przełączniki, zebrane przedmioty, stan kruchych platform i punkty kontrolne; przy wyjściu muszą znaleźć się obaj kurierzy. Enter/E potwierdza gotowość. Serwer prowadzi symulację 120 Hz i wysyła skompresowane klatki Unicode 30 Hz; opóźnienie sieci wpływa na reakcję sterowania. Zapisy kampanii i rekordy solo są osobne.
+
+Obaj kurierzy wybierają tę samą trasę w poczekalni. **Enter** uruchamia osiem klasycznych pokoi, **X** sześć dzielnic z ucieczką przed ciemnością. W wyścigu każdy ponawia próbę osobno. We współpracy kurierzy dzielą żetony, kruche podłoże i powroty. Raz na pokój naciśnij **E**, by odsunąć ciemność od partnera, nawet gdy czekasz już przy bramie. Obaj musicie dotrzeć do wyjścia. Podczas ucieczki pauza i mapa są wyłączone.
 
 W przeglądarce dostępne są przyciski wyścigu, współpracy i dołączania, z klawiaturą dotykową wewnątrz obrazu gry. Instrukcje serwera i argumenty uruchomienia: [multiplayer/README.md](multiplayer/README.md). Działanie publicznej usługi wymaga osobnego sprawdzenia.

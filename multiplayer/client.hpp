@@ -8,7 +8,7 @@ class Remote {
 public:
   CellFrame frame;
   std::string status="Connecting…",code,token;
-  unsigned cues=0;int district=0;
+  unsigned cues=0,pressure=0;int district=0;
   Remote(const std::string &endpoint,const std::string &room,const std::string &mode,const std::string &resume="-"):endpoint_(endpoint),mode_(mode) {
     auto split=endpoint.rfind(':');const auto host=endpoint.substr(0,split);
     const auto port=split==std::string::npos?"27890":endpoint.substr(split+1);
@@ -118,6 +118,7 @@ public:
         payload=std::move(expanded);
       }
       if(cols<34||cols>160||rows<(cols>=56?20:24)||rows>60||payload.size()!=8+cols*rows*16)throw std::runtime_error("Invalid cell dimensions");
+      pressure=(get(payload.data()+20)>>10)&255;
       cues|=(get(payload.data()+20)>>1)&511;district=int(get(payload.data()+20)>>24);
       frame.assign(rows,std::vector<Cell>(cols));size_t at=8;
       for(auto &row:frame)for(auto &cell:row) {
@@ -226,7 +227,8 @@ inline int terminal_client(const ConnectionArgs &args) {
         out+=cell.glyph;
       }}std::cout<<out<<std::flush;
     }
-    audio.update(AudioScene::Play,2,std::min(dt,.1),input.focused);
+    audio.set_climax(client.pressure>0,client.pressure/255.f);
+    audio.update(AudioScene::Play,client.pressure?1:2,std::min(dt,.1),input.focused);
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
   }
   return 0;

@@ -82,9 +82,10 @@ EMSCRIPTEN_KEEPALIVE int web_party_mute() {
 }
 EMSCRIPTEN_KEEPALIVE void web_party_audio(unsigned cues,int district,int focused) {
   auto *audio=web_game?&web_game->audio:web_party_sound.get();if(!audio)return;
-  audio->set_climax(false,0);audio->film_voice(-1,false,0,false);
+  const auto pressure=(cues>>9)&255;
+  audio->set_climax(pressure>0,pressure/255.f);audio->film_voice(-1,false,0,false);
   audio->set_environment(std::clamp(district,0,5));
-  audio->update(AudioScene::Play,2,.05,bool(focused));
+  audio->update(AudioScene::Play,pressure?1:2,.05,bool(focused));
   static constexpr AudioCue kinds[]={AudioCue::Jump,AudioCue::Dash,AudioCue::Pickup,AudioCue::Death,AudioCue::Checkpoint,AudioCue::Land,AudioCue::Door,AudioCue::Step1,AudioCue::Valve};
   if(focused)for(int bit=0;bit<9;++bit)if(cues&(1u<<bit))audio->play(kinds[bit]);
 }
