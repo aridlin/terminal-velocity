@@ -177,8 +177,9 @@
   void draw_vent_feed(const PulseHazard &vent) {
     const auto [x,y]=screen(vent.area.x+vent.area.w*.5,vent.area.bottom());
     if(x<-1||x>=cols_+1)return;
-    const int end=std::min(rows_-3,y+8);
+    const int end=rows_-3;
     for(int sy=std::max(4,y);sy<end;++sy) {
+      if(sy>y+1&&x>=0&&x<cols_&&buffer_[sy][x].rim)break;
       const bool clamp_ring=(sy-y)%4==2;
       for(int i=-1;i<=1;++i) {
         if(x+i<0||x+i>=cols_)continue;

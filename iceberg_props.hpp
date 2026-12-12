@@ -5,8 +5,21 @@
   }
   void token_art(double x,double y,uint32_t color) {
     const auto bounds=token_pickup_bounds(x,y);
-    world_art(bounds.x,bounds.y,{" ▄▄▄ ","▐ ▪ ▌"," ▀▀▀ "},color);
-    if(int(state_.elapsed*3+x)%9==0)world_text(x-.15,y-.8,"╱",0xf7dfa4);
+    auto [left,top]=screen(bounds.x,bounds.y);
+    const auto face=blend_light(color,0x211421,.65);
+    const auto gleam=blend_light(color,0xfff9d1,.77);
+    const int flash=int(state_.elapsed*9+x)%24;
+    for(int row=0;row<3;++row)for(int col=0;col<5;++col) {
+      const int sx=left+col,sy=top+row;
+      if(sx<0||sx>=cols_||sy<4||sy>=rows_-3)continue;
+      auto &tile=buffer_[sy][sx];
+      if(tile.color==Color::Hazard||tile.color==Color::Solid||tile.color==Color::Player)continue;
+      const bool side=col==0||col==4;
+      if(side&&row!=1)continue;
+      const char *mark=row==0?"▄":row==2?"▀":col==0?"▐":col==4?"▌":col==2?"◆":" ";
+      const bool shine=col+row==flash||(row==1&&col==2);
+      put(sy,sx,{mark,Color::Text,false,false,0,shine?gleam:color,row==1&&!side?face:0u});
+    }
   }
   void draw_supply_drop(double x,double y) {
     // A feed cable from the ceiling or the first overhead beam. Break the
@@ -50,8 +63,12 @@
         for(int y=std::max(top,4);y<=bottom&&y<rows_-3;++y)
           structure_cell(x,y,y==bottom?"╨":"║",steel);
       }
-      structure_cell(x,top-1,rail?"▣":x==(left+right)/2?"▪":"═",
-        rail?steel:slats?d.accent:0x9fe5c6,shade);
+      // The shutter can share the exit lintel. Its signal remains in
+      // front of the doorway casing even with the slats fully retracted.
+      if(top-1>=4&&top-1<rows_-3&&x>=0&&x<cols_&&
+         (scenery_space(x,top-1)||buffer_[top-1][x].color==Color::Text))
+        put(top-1,x,{rail?"▣":x==(left+right)/2?"▪":"═",Color::Text,false,false,0,
+          rail?steel:slats?d.accent:0x9fe5c6,shade});
       if(rail)continue;
       for(int y=std::max(top,4);y<top+slats&&y<rows_-3;++y) {
         if(x<0||x>=cols_||buffer_[y][x].color==Color::Hazard)continue;
@@ -81,6 +98,94 @@
       put(sy,sx,{pane&&c==1&&!active?"□":parts[r][c],Color::Text,false,false,0,
         pane?fire:active?d.accent:metal,r==3?0u:pane&&active?0x814722u:0x1b2b35u});
     }
+  }
+  void draw_exit_bay() {
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    const auto &goal=grid_.goal;
+    const bool ready=(grid_.switch_flags&grid_.goal_requires)==grid_.goal_requires&&
+      (grid_.template_id!=iceberg::CrownSentinel||state_.crown.hits>=3);
+    const double opening=ready?state_.adventure.door_open:0.;
+    const double center=goal.x+goal.w*.5;
+    const auto [cx,lip]=screen(center,goal.bottom()+.125*aspect_*scale_);
+    if(cx<-7||cx>=cols_+7||lip<5||lip-8>=rows_-3)return;
+    const int gap=int(std::round(3*opening));
+    const auto shade=blend_light(iceberg_base_background(),d.stone,.36);
+    const auto metal=blend_light(d.stone,d.light,.32);
+    const auto lamp=ready?d.accent:0xe37b65u;
+    const bool glass=grid_.district==2||grid_.district==4;
+    // Fill the portion of the threshold above a sub-cell floor sample.
+    if(lip>=4&&lip<rows_-3)for(int x=std::max(0,cx-5);x<=std::min(cols_-1,cx+5);++x) {
+      auto &edge=buffer_[lip][x];
+      if(edge.rim&&edge.braille_mask!=255)edge.background=d.stone;
+    }
+    for(int h=0;h<8;++h)for(int offset=-6;offset<=6;++offset) {
+      const int x=cx+offset,y=lip-h-1,a=std::abs(offset);
+      if(x<0||x>=cols_||y<4||y>=rows_-3)continue;
+      auto &under=buffer_[y][x];
+      if(under.color==Color::Hazard||under.color==Color::Player||under.color==Color::Solid)continue;
+      const char *mark=" ";
+      uint32_t ink=metal,wall=shade;
+      if(h==7) {
+        if(a>3)continue;
+        mark=a==3?(offset<0?"╭":"╮"):a<2?"▄":"─";
+        ink=a<2?lamp:metal;
+      } else if(h==6) {
+        mark=a==6?(offset<0?"╭":"╮"):a==4?"╥":"▀";wall=d.stone;
+      } else if(a==6) {
+        if(h<5)continue;
+        mark=offset<0?"╰":"╯";
+      } else if(a>=4) {
+        wall=a==5?shade:d.stone;
+        mark=h==0?"═":h==5?"╦":h==3&&a==4?"▪":a==4?"║":"│";
+        if(h==3&&a==4)ink=lamp;
+      } else if(h==0) {
+        mark="▄";ink=ready?d.accent:metal;
+      } else if(h==5) {
+        mark=glass&&a==3?(offset<0?"╭":"╮"):"─";ink=lamp;
+      } else if(gap>0&&a<gap+1) {
+        wall=blend_light(0x09121e,d.light,.06+.06*(4-h));
+        if(h==1){mark="▁";ink=metal;}
+      } else {
+        const int panel=a-gap;
+        wall=panel==0?shade:d.stone;
+        if(!ready&&h==2){mark=a==0?"▣":"═";ink=lamp;}
+        else if(panel==0){mark="│";ink=metal;}
+        else if(h==2&&panel==1){mark="▪";ink=d.accent;}
+        else if(h>=3&&panel!=3) {
+          mark=h==4?"▄":"▀";
+          ink=ready?blend_light(d.accent,0xffedb5,.45):metal;
+          wall=glass?0x243b45:shade;
+        }
+      }
+      put(y,x,{mark,Color::Text,false,false,0,ink,wall});
+    }
+    if(opening>.66)world_text(center-.5,goal.y+1.6,"▱",d.light);
+  }
+  void draw_work_deck(const Rect &deck) {
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    const auto [left,y]=screen(deck.x,deck.y);
+    const int right=screen(deck.right()-.001,deck.y).first;
+    if(y<4||y>=rows_-3)return;
+    const auto shade=blend_light(d.stone,iceberg_base_background(),.35);
+    for(int x=std::max(0,left);x<=right&&x<cols_;++x) {
+      if(buffer_[y][x].color==Color::Hazard)continue;
+      const bool end=x==left||x==right;
+      put(y,x,{end?(x==left?"╞":"╡"):"▔",Color::Text,false,false,0,end?d.light:d.accent,shade});
+      if(!end)structure_cell(x,y+1,(x-left)%5==2?"▪":"▀",d.stone);
+    }
+  }
+  void draw_dock_patrol(const Patrol &patrol) {
+    const auto r=patrol.at(state_.elapsed);
+    auto [x,y]=screen(r.x+r.w*.5,r.bottom()+.125*aspect_*scale_);
+    const bool right=patrol.at(state_.elapsed+.02).x>r.x;
+    const int step=int(state_.elapsed*patrol.speed*5)%2;
+    const uint32_t shell=grid_.district==4?0xb54d57:0xb24e3a;
+    const uint32_t eye=0xffdc94,claw=0xf47d6d;
+    std::vector<std::array<uint32_t,4>> pixels{
+      {0,shell,shell,0},{claw,shell,eye,claw},{0,0x552c36,0x552c36,0},
+      {step?claw:0,step?0:claw,step?claw:0,step?0:claw}};
+    if(!right)for(auto &row:pixels)std::reverse(row.begin(),row.end());
+    pixel_sprite(y-2,x-2,pixels);
   }
   void valve_art(double x,double y,bool open) {
     prop_art(x,y,{" ╭┼╮ ",open?"═╡╋╞═":"═╡⊗╞═"," ╰┼╯ "},open?0xc7dfc9:iceberg::Districts[size_t(grid_.district)].accent);

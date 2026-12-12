@@ -464,10 +464,7 @@
         continue;
       }
       if(grid_.district!=5)draw_deck_rigging(platform,r);
-      std::string line;
-      int n=std::max(2,int(r.w/scale_));
-      for(int i=0;i<n;++i)line+=(i==0?"╞":i==n-1?"╡":"═");
-      world_text(r.x,r.y,line,d.accent);
+      draw_work_deck(r);
     }
     for(size_t i=0;i<grid_.springs.size();++i) {
       const auto &spring=grid_.springs[i];
@@ -485,6 +482,7 @@
         world_text(x,y-1.2-radius*.5,"⠂",d.light);
       }
     }
+    draw_exit_bay();
     for(const auto &gate:grid_.gates) {
       bool closed=(grid_.switch_flags&gate.flag)!=gate.flag;
       const auto &v=state_.adventure;
@@ -500,7 +498,7 @@
       else draw_pulse_vent(pulse);
     }
     for(size_t i=0;i<grid_.enemies.size();++i)if(!state_.defeated[i]) {
-      auto p=grid_.enemies[i].at(state_.elapsed);prop_art(p.x+p.w*.5,p.bottom(),{" ▄▄▄ ","◢▐▣▌◣"," ╱ ╲ "},0xeb6a74);
+      draw_dock_patrol(grid_.enemies[i]);
     }
     for(const auto &node:grid_.interactions) {
       const auto area=node.at(grid_.platforms,state_.elapsed);
@@ -562,18 +560,6 @@
     draw_machinery_reaction();
     draw_water_splash();
     if(grid_.template_id==iceberg::CrownSentinel)draw_crown_sentinel();
-    auto goal=grid_.goal;
-    double opening=state_.adventure.door_open;
-    bool unlocked=(grid_.switch_flags&grid_.goal_requires)==grid_.goal_requires&&
-      (grid_.template_id!=iceberg::CrownSentinel||state_.crown.hits>=3);
-    double center=goal.x+goal.w*.5,door_feet=goal.bottom();
-    if(!unlocked)prop_art(center,door_feet,{"╔═══════╗","║┌──┬──┐║","║│  │  │║","║│ ▪│▪ │║","║│  │  │║","╚╧══╧══╧╝"},d.stone);
-    if(unlocked) {
-      const char *face=opening>.66?"║       ║":opening>.2?"║│     │║":"║│ ▪│▪ │║";
-      prop_art(center,door_feet,{"╔═══════╗",face,face,face,"║       ║","╚═══════╝"},d.accent);
-      if(opening>.66)world_text(center-.5,goal.y+1.6,"▱",d.light);
-    }
-
     // A small readable courier silhouette, with a scarf that follows motion.
     const auto &p=state_.player;
     static const uint32_t coats[]={0xe4ad68,0xdab0d5,0x88d3d9,0xc9bb85,0xabbcf4,0xb8dfb7,0xe99462,0xdce9ef};

@@ -10,6 +10,27 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto crossing=iceworld::build_room(403,73,0);
+    auto shot=new_state(crossing);shot.camera_x=22.;shot.camera_y=38.;
+    RenderGrid(crossing,shot,34,110,2.).draw();
+    int points=0;
+    for(const auto &row:frame)for(const auto &cell:row)
+      points+=cell.color==Color::Hazard&&cell.braille_mask&&cell.glyph=="▲";
+    ui_check(points>=2,"hull spikes stay visible against steel scaffolding");
+    auto exit=iceworld::build_harbor_mission(0);
+    shot=new_state(exit);shot.camera_x=10.;shot.camera_y=34.;
+    for(int phase=0;phase<=2;++phase) {
+      if(phase)exit.switch_flags=3;
+      shot.adventure.door_open=phase==2?1.:0.;
+      RenderGrid(exit,shot,34,110,2.).draw();
+      int lamps=0;
+      for(const auto &row:frame)for(const auto &cell:row)
+        lamps+=cell.rgb==0xe37b65&&cell.glyph=="▄";
+      ui_check((phase==0)==(lamps>0)&&(phase==2)==(ui_text(frame).find("▱")!=std::string::npos),
+        "gate and door lamps agree with the available passage");
+    }
+  }
+  {
     for(int id:{4,400,402,403,508}) {
       auto yard=iceworld::build_room(id,73,0);
       auto shot=new_state(yard);

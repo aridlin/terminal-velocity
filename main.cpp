@@ -2698,8 +2698,16 @@ private:
       return braille_cell(
           body, state_.player.dash_available ? Color::Gold : Color::Player,
           true);
-    if (hazard)
-      return braille_cell(hazard, Color::Hazard, true);
+    if (hazard) {
+      auto c=braille_cell(hazard,Color::Hazard,true);
+      if(grid_.adventure_level&&grid_.template_id==403) {
+        // Red teeth on a steel strip, confined to sampled hazard cells.
+        c.glyph=(hazard&0x09)&&!(hazard&0xc0)?"▀":"▲";
+        c.rgb=0xff7466;
+        c.background=0x542730;
+      }
+      return c;
+    }
     if (trail && !solid && !ghost) {
       auto cell = braille_cell(trail, Color::Trail);
       if (grid_.adventure_level)
