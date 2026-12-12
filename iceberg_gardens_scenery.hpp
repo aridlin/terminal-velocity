@@ -1,21 +1,43 @@
 // RenderGrid members. Glass, irrigation and rootwork share the world camera.
   void draw_swing_vine(const SwingVine &vine,bool held) {
     const auto [x,y]=vine.tip(state_.elapsed);
-    const double row=aspect_*scale_;
-    const int steps=std::max(1,int((y-vine.y)/row));
-    const char *strand=x>vine.x+.3?"╲":x<vine.x-.3?"╱":"│";
-    draw_scenery_pipe({{vine.x-3.,0.},{vine.x-3.,vine.y-row},
-      {vine.x+3.,vine.y-row},{vine.x+3.,0.}},0x627c71);
-    world_text(vine.x,vine.y,"●",0xd3e49c);
-    for(int i=1;i<steps;++i) {
-      const double f=double(i)/steps;
-      const double px=std::lerp(vine.x,x,f),py=std::lerp(vine.y,y,f);
-      world_text(px,py,strand,0x93bf70);
-      if(i%4==0)world_text(px+scale_,py,i%8==0?"❧":"╴",0x719b62);
+    const auto [pivot,top]=screen(vine.x,vine.y);
+    const auto [tip,bottom]=screen(x,y);
+    const auto &beds=iceworld::pattern(grid_.template_id).optional;
+    const auto &a=beds[0],&b=beds[1];
+    const auto [left,floor_a]=screen(a.x+a.w-1.,a.y);
+    const auto [right,floor_b]=screen(b.x+1.,b.y);
+    // The trellis bridges the same two beds as the vine's swing.
+    for(int col:{left,right}) {
+      const int floor=col==left?floor_a:floor_b;
+      for(int r=std::max(4,top-1);r<floor&&r<rows_-3;++r) {
+        const int d=r-top;
+        structure_cell(col,r,r==floor-1?"╨":d%4?"║":"╫",0x507764,0x1d3b31);
+        if(d>0&&d<=3)structure_cell(col+(4-d)*(col==left?1:-1),r,col==left?"╱":"╲",0x507764);
+        if(d>3&&d%3==1)structure_cell(col+(d%2?1:-1),r,d%2?"◒":"◓",0x739055);
+      }
     }
-    if(held)world_text(x-1.5*scale_,y-1.5*row,"◆",0xf0e397);
+    for(int col=left-2;col<=right+2;++col) {
+      const int i=col-left+2;
+      structure_cell(col,top-1,i%5?"═":"╪",0x628561,0x2d523b);
+      if(i%3!=0)structure_cell(col,top-2,i%2?"◒":"◓",i%4?0x628c48:0x96a953);
+      if(i%7==3)structure_cell(col,top-3,"✿",i%2?0xe29276:0xefcd75);
+    }
+    world_text(vine.x,vine.y,"●",0xd3e49c);
+    const int steps=std::max({1,std::abs(tip-pivot),bottom-top});
+    int last_x=pivot,last_y=top;
+    for(int i=1;i<steps;++i) {
+      const double u=double(i)/steps;
+      const int px=pivot+int(std::round((tip-pivot)*u)),py=top+int(std::round((bottom-top)*u));
+      const char *part=py==last_y?"─":px==last_x?"│":px>last_x?"╲":"╱";
+      if(py>=4&&py<rows_-3)paint_text(py,px,part,0x93bf70);
+      if(i%4==0)structure_cell(px+(i%8?1:-1),py,i%8?"◒":"◓",0x719b62);
+      last_x=px;last_y=py;
+    }
+    if(held)world_text(x-1.5*scale_,y-1.5*aspect_*scale_,"◆",0xf0e397);
     else world_text(x,y,"○",0xbee984);
   }
+
 
   void draw_flytrap(const PulseHazard &trap) {
     const double now=state_.elapsed,row=aspect_*scale_;
@@ -92,6 +114,36 @@
       dock==-1?ChuteLampReady:ChuteLampWaiting);
     prop_art(end,lower_lamp,{"┌─┐",dock==1?"│←│":"│○│","└┬┘"},
       dock==1?ChuteLampReady:ChuteLampWaiting);
+  }
+
+  void draw_launch_bloom(const Rect &pod,size_t index) {
+    const auto [left,y]=screen(pod.x,pod.y);
+    const int right=screen(pod.right(),pod.y).first-1;
+    const int center=(left+right)/2;
+    const auto [root,base]=screen(grid_.template_id==59?48.:47.,50.);
+    const double age=state_.elapsed-state_.last_spring_time;
+    const bool sprung=state_.last_spring==int(index)&&age<.38;
+    const int lip=y+int(sprung&&age<.07);
+    for(int r=lip+1;r<base&&r<rows_-3;++r) {
+      const double u=double(r-lip)/std::max(1,base-lip);
+      const int stem=center+int(std::round((root-center)*u));
+      structure_cell(stem,r,root>center?"╲":"║",0x6da052,0x324d35);
+      structure_cell(stem-1,r,"▐",0x52733b);
+      if(r==base-1||r==lip+2)for(int side:{-1,1}) {
+        structure_cell(stem+side*2,r,side<0?"╲":"╱",0x96b959);
+        structure_cell(stem+side*3,r-1,side<0?"◓":"◒",0x759d4c);
+      }
+    }
+    for(int col=left;col<=right;++col) {
+      const int edge=std::min(col-left,right-col);
+      if(lip>=4&&lip<rows_-3)
+        put(lip,col,{edge==0?(col<center?"╲":"╱"):col==center?"●":"▀",
+          Color::Text,false,false,0,edge<2?0xf9aa77u:0xffe486u,edge<2?0x963c41u:0xc35f41u});
+      if(edge>0)structure_cell(col,lip+1,"▀",edge<3?0xab5250:0xb27447);
+    }
+    if(sprung)for(int side:{-1,1})
+      structure_cell(center+int(side*(2+10*age)),lip-1-int(10*age),age<.2?"✧":"·",0xffd66e);
+    else structure_cell(center,y-1,"↑",0xffdf83);
   }
 
   void draw_garden_pod(const Rect &pod) {
@@ -377,7 +429,12 @@
       if(id==48||id==59)world_art(67,8,{"     ╭───────────────╮","  ╭──┤░░░░░░░░░░░░░░░├──╮","  ╰──┴───────────────┴──╯","    ╲       │       ╱","     ╲      │      ╱"},d.stone);
       for(const auto &platform:grid_.platforms)
         if(platform.swing_length>0.)draw_hanging_planter_frame(platform);
-      if(id==51||id==54||id==58)for(int i=0;i<4;++i)world_art(35+i*21,22-i*2,{"┬       ┬","│ ╭─╮   │","│╭╯ ╰╮  │","╰┤   ├──╯"," ╰───╯"},d.stone);
+      if(id==51||id==54||id==58)for(int i=0;i<4;++i) {
+        const double row=aspect_*scale_,x=35+i*21,y=22-i*2;
+        for(double cable:{x,x+8*scale_})for(double cy=y-row;cy>=0;cy-=row)
+          world_art(cable,cy,{"│"},0x436456);
+        world_art(x,y,{"┬       ┬","│ ╭─╮   │","│╭╯ ╰╮  │","╰┤   ├──╯"," ╰───╯"},d.stone);
+      }
     }
     for(const auto &bridge:grid_.growth) {
       const auto &area=bridge.area;

@@ -220,6 +220,32 @@ struct RoofRun {
     return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
   }
 };
+void test_garden_pod_climb() {
+  for(int id:{48,59}) {
+    RoofRun garden(id,id==48?52.:50.,50);
+    require(garden.grid.springs.size()==1&&garden.grid.vines.size()==1&&verify_route(garden.grid).complete,
+      "the seed pod and trellis keep the lower garden route open");
+    garden.run(42,-1,true);garden.run(45);garden.run(97,1);garden.run(190);
+    const int first=id==48?2:1;
+    require(garden.state.last_spring==0&&garden.landed(39.,first),"a pod rebound reaches the trellis ledge");
+    garden.run(40,1,true);garden.run(186);
+    require(garden.state.player.vine==0,"holding jump catches the swing and carries the courier across");
+    garden.run(63,1,true);garden.run(65);
+    require(garden.landed(id==48?34.:33.,first+1),"the vine releases onto the second flower bed");
+    garden.run(54,1,true);garden.run(id==48?56:76,1,false,true,-1);garden.run(135);
+    require(garden.landed(id==48?30.:29.,first+2),"a final diagonal dash clears the flytrap and reaches the last token");
+  }
+  iceberg::SessionOptions options;options.no_save=options.mute=true;
+  AdventureSession garden(options,{});
+  garden.mode=iceberg::Mode::Campaign;garden.district=4;garden.stage=4;garden.room=6;
+  garden.profile.itinerary.assign(iceberg::RoomsPerLeg*3,54);
+  garden.profile.layout_version=iceberg::ContentVersion;
+  garden.load_room();
+  require(garden.grid.template_id==54&&garden.grid.platforms.size()==1&&
+    garden.grid.platforms.front().swing_length>0.&&verify_route(garden.grid).complete,
+    "the campaign version of Hanging Beds includes the working suspended planter");
+}
+
 void test_archive_drawer_routes() {
   for(int id:{43,46}) {
     iceberg::SessionOptions options;options.no_save=options.mute=true;
@@ -439,6 +465,7 @@ int main() {
     test_heatworks_rooftops();
     test_estate_rooftops();
     test_archive_drawer_routes();
+    test_garden_pod_climb();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {

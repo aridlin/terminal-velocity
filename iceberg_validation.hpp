@@ -891,6 +891,17 @@ inline void add_expedition_steam(EngineGrid &room) {
   else room.air_fields.pop_back();
 }
 
+inline void add_garden_pod_climb(EngineGrid &room) {
+  if(room.district!=4||(room.template_id!=48&&room.template_id!=59)||room.generation_fallback==2)return;
+  // Catch a descending jump coming back toward the left lip. The open
+  // side of the bloom clears the overhanging shelf above the main bed.
+  const double left=room.template_id==48?45.:43.;
+  room.springs.emplace_back(left,46.6,4.5,.5,0.,-35.);
+  const auto route=verify_route(room);
+  if(route.complete&&route.deaths==0)room.verification_policy=route.policy;
+  else room.springs.pop_back();
+}
+
 inline void add_garden_vines_and_traps(EngineGrid &room) {
   if(room.district!=4||room.room_role!=iceberg::RoomRole::Traverse)return;
   const auto &layout=iceworld::pattern(room.template_id);

@@ -129,7 +129,7 @@
             const int d=sy-beam;
             if(district==4) {
               // Roots divide and descend into a darker stratum.
-              const int root=cx+int(1.6*std::sin(.36*d+cx));
+              const int root=cx+int(1.6*std::sin(.36*d+start+bay*2.));
               structure_cell(root,sy,d%4==0?"╲":"║",rim,shade);
               structure_cell(root+1,sy,d%5==1?"╱":"│",face,shade);
               if(d%7==2)structure_cell(root-1,sy,"◒",0x507658);

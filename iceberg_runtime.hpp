@@ -360,6 +360,7 @@ public:
     add_garden_hanging_planter(room);
     add_garden_seed_tray(room);
     add_garden_vines_and_traps(room);
+    add_garden_pod_climb(room);
     apply_crown_mechanics(room);
   }
   void refresh_slots() {
@@ -493,7 +494,9 @@ public:
           apply_estate_mechanics(grid);
           apply_archive_mechanics(grid);
           apply_crown_mechanics(grid);
+          add_garden_hanging_planter(grid);
           add_garden_vines_and_traps(grid);
+          add_garden_pod_climb(grid);
         }
       } else {
         auto &e=profile.expeditions[mode==iceberg::Mode::Endless?0:1];

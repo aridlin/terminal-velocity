@@ -482,6 +482,7 @@
       if(grid_.template_id==500||grid_.template_id==507)draw_quay_launch(spring,i);
       else if(spring.awning)draw_estate_awning(spring,i);
       else if(spring.push_x!=0)draw_post_launcher(spring);
+      else if(grid_.template_id==48||grid_.template_id==59)draw_launch_bloom(spring,i);
       else if(grid_.district==4)draw_garden_pod(spring);
       else draw_coil_spring(spring,i);
     }
