@@ -93,6 +93,8 @@ In the tour picker, press **N** to start the parkour sequence at the harbor cran
 
 Press **B** at the title screen for six district puzzles. Collect both tokens to open each shutter. Use **R** to reset the room, **P** then **↑ / ↓** to practice another, or **M** to return without changing your campaign. SDL also accepts `--terminal-view --scene puzzles`.
 
+Press **E** on the title screen to escape a rolling blackout. Movement starts the clock. Each token drives the darkness back. The closer the edge gets, the louder the two music layers become. A capture restarts the current district.
+
 ## Sound and SSH
 
 Recorded music, harbor water, heating machinery, material footsteps and character cues share the same engine in both frontends. Settings have separate music/effects/ambience levels and outfit selection. **1/2/3** cycles the volume groups; **4** cycles unlocked outfits.

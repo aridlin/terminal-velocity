@@ -525,12 +525,30 @@ void test_expedition_door_resume() {
   std::filesystem::remove_all(path);
 }
 
-void test_district_circuit() {
+void test_district_circuit(bool chase) {
   iceberg::SessionOptions options;options.no_save=options.mute=true;
   AdventureSession game(options,{});
   game.profile.story=17;
-  game.tick({.inspect=true},1./120);
-  require(game.circuit_active&&!game.state.menu,"B starts the circuit from the title");
+  Controls start;start.inspect=!chase;start.interact=chase;
+  game.tick(start,1./120);
+  require(game.circuit_active&&!game.state.menu&&game.state.blackout.enabled==chase,
+          "title shortcuts select the requested circuit");
+  if(chase) {
+    for(int n=0;n<60;++n)game.tick({},.05);
+    require(!game.state.blackout.moving&&game.state.elapsed==0.,"the pursuit waits for movement");
+    game.tick({.move=1},.05);
+    const auto &wave=game.state.blackout;
+    const float far=wave.intensity(game.state.player.x);
+    game.tick({.pause=true},.05);
+    const double frozen=wave.front;
+    for(int n=0;n<20;++n)game.tick({},.05);
+    require(wave.front==frozen&&game.state.paused,"pause freezes the blackout");
+    game.tick({.confirm=true},.05);
+    for(int n=0;n<8;++n)game.tick({},.05);
+    require(wave.intensity(game.state.player.x)>far&&game.music_track()==1,"approaching danger raises the synchronized score");
+    for(int n=0;n<20;++n)game.tick({},.05);
+    require(game.state.deaths==1&&!wave.moving&&game.state.elapsed==0.,"capture resets just this leg and waits");
+  }
   for(int district=0;district<6;++district) {
     require(game.grid.template_id==iceberg::CircuitBase+district&&game.grid.district==district&&
             game.grid.solid_at(44,int(game.grid.goal.bottom())-1)&&!game.state.won,
@@ -559,7 +577,7 @@ void test_district_circuit() {
         throw std::runtime_error("a single token unlocked both shutter contacts");
     }
     require(touched&&game.state.sweets_count()==2&&game.grid.switch_flags==3&&
-            game.state.won&&game.state.deaths==0,"controls alone solve the two-token puzzle");
+            game.state.won&&game.state.deaths==int(chase&&district==0),"controls alone solve the two-token puzzle");
     game.tick({.confirm=true},1./120);
   }
   require(game.state.menu&&!game.circuit_active&&game.tour_scene<0&&game.profile.story==17,
@@ -567,7 +585,8 @@ void test_district_circuit() {
 }
 int main() {
   try {
-    test_district_circuit();
+    test_district_circuit(false);
+    test_district_circuit(true);
     test_expedition_door_resume();
     test_heatworks_route_machinery();
     test_garden_vine_and_flytrap();

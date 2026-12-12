@@ -93,6 +93,8 @@ W przeglądzie naciśnij **N**, żeby rozpocząć serię tras parkourowych przy 
 
 Naciśnij **B** w menu głównym, by rozwiązać sześć zagadek dzielnic. Zbierz oba żetony, by otworzyć bramę. **R** resetuje pokój, **P** i **↑ / ↓** zmieniają pokój, a **M** wraca do menu bez zmian w kampanii. Wersja SDL obsługuje też opcje `--terminal-view --scene puzzles`.
 
+Naciśnij **E** w menu głównym, by uciec przed ciemnością. Czas rusza po pierwszym ruchu. Każdy żeton odsuwa ciemność, a gdy ta się zbliża, narastają dwie warstwy muzyki. Po złapaniu powtarzasz bieżącą dzielnicę.
+
 ## Dźwięk i SSH
 
 Nagrania muzyczne, woda przystani, maszyny ciepłowni, kroki po różnych materiałach i sygnały postaci używają wspólnego silnika audio. W ustawieniach **1/2/3** zmienia poziom muzyki/efektów/otoczenia, **4** wybiera odblokowany strój. Źródła, licencje, modyfikacje i sumy kontrolne są w [credits](assets/audio/CREDITS.txt) i [manifeście](assets/audio/manifest.json).

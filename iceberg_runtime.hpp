@@ -11,7 +11,7 @@ public:
   bool profile_action_busy=false;
   std::optional<iceberg::Profile> before_tour;
   int tour_scene=-1;
-  bool circuit_active=false;
+  bool circuit_active=false, chase=false;
   EngineGrid grid;
   GameState state;
   FixedStepper stepper;
@@ -84,6 +84,7 @@ public:
     return mode==iceberg::Mode::Campaign?profile.layout_version:profile.expeditions[mode==iceberg::Mode::Endless?0:1].layout_version;
   }
   int music_track() const {
+    if(state.blackout.enabled)return 1;
     if(grid.template_id==iceberg::CrownSentinel)return 3;
     // The short snow theme belongs to inhabited resting places. Long route
     // pieces keep an expedition from repeating a 25-second musical phrase.
@@ -435,6 +436,7 @@ public:
       if(!grid.checkpoint_points.empty())grid.checkpoint_points.front()={entry.x,entry.y};
     }
     state=new_state(grid);state.ssh=options.remote;state.deaths=retries;stepper={};
+    state.blackout.enabled=chase;
     update_camera(state,grid,last_columns,std::max(1,last_rows-7),last_aspect,10,profile.smooth_camera);
     if(stop.room!=iceberg::CrownSentinel)notice(stop.change.get(profile.language),8,true);
     sync_view();
@@ -453,7 +455,9 @@ public:
     profile.effects_volume=effects;profile.ambience_volume=ambience;profile.pause_on_focus_loss=focus_pause;profile.smooth_camera=smooth_camera;
     load_tour_scene(index);
   }
-  void start_circuit() {
+  void start_circuit(bool pursuit=false) {
+    if(profile_action_busy){start_tour(int(iceberg::CircuitStart));return;}
+    chase=pursuit;
     start_tour(int(iceberg::CircuitStart));
     circuit_active=tour_scene==int(iceberg::CircuitStart);
   }
@@ -461,7 +465,7 @@ public:
     const int last_scene=tour_scene;
     profile=std::move(*before_tour);before_tour.reset();tour_scene=-1;
     reset_profile_menu();
-    if(circuit_active){circuit_active=false;return;}
+    if(circuit_active){circuit_active=chase=false;return;}
     state.adventure.tour_picker=true;state.adventure.picker_choice=last_scene;
   }
   int harbor_mission_leg() const {return stage==2?0:stage==4?1:2;}
@@ -1096,8 +1100,10 @@ public:
     if(tour_scene>=0) {
       const int next=tour_scene+1;
       if(circuit_active&&district==5) {
+        const bool escaped=chase;
         end_tour();
-        notice(t("Ukończono wszystkie sześć zagadek.","All six puzzles cleared."),6);
+        notice(escaped?t("Ucieczka udana. Włączono zasilanie.","Escaped. Power restored."):
+                       t("Ukończono wszystkie sześć zagadek.","All six puzzles cleared."),6);
       } else if(next<int(iceberg::DebugTour.size()))load_tour_scene(next);
       else end_tour();
       return;
@@ -1789,7 +1795,7 @@ public:
       }
       return;
     }
-    if(c.inspect){start_circuit();return;}
+    if(c.inspect||c.interact){start_circuit(c.interact);return;}
     int old_selected=v.selected;
     if(c.map && (v.selected==2||v.selected==3))run_district=(run_district+1)%(expedition_unlocked()+1);
     if(c.navigate)v.selected=(v.selected+c.navigate+8)%8;
@@ -1823,7 +1829,8 @@ public:
     audio.set_environment(grid.district,grid.room_role==iceberg::RoomRole::Secret);
     const bool climax=(grid.template_id==83||grid.template_id==iceberg::CrownSentinel)&&!state.menu;
     int shutters=int(bool(grid.switch_flags&1))+int(bool(grid.switch_flags&2))+int(bool(grid.switch_flags&4));
-    audio.set_climax(climax,.28f+float(shutters)*.24f);
+    if(state.blackout.enabled)audio.set_climax(true,state.won?.05f:state.blackout.intensity(state.player.x));
+    else audio.set_climax(climax,.28f+float(shutters)*.24f);
     if(c.quit){persist();running=false;return;}
     const auto &film=state.adventure.dialogue;
     if(!film.cinematic||!film.active()||c.menu_request)
@@ -1952,6 +1959,7 @@ public:
         c.restart=true;
       } else if(c.confirm)state.paused=false;
       else if(tour_scene>=0&&c.navigate) {
+        if(chase)return;
         const int count=circuit_active?6:int(iceberg::DebugTour.size());
         const int first=circuit_active?int(iceberg::CircuitStart):0;
         load_tour_scene(first+(tour_scene-first+c.navigate+count)%count);
@@ -2035,6 +2043,11 @@ public:
       audio.play(AudioCue::Death);
       return;
     }
+    if(state.blackout.enabled&&!state.blackout.moving) {
+      // The first movement starts both the pursuit and all timed mechanisms.
+      if(!c.move&&!c.jump_pressed&&!c.dash_pressed&&!c.fast_fall){sync_view();return;}
+      state.blackout.moving=true;
+    }
     const auto discoveries_at_start=profile.discoveries;
     const auto awards_at_start=iceberg::stored_award_progress(profile);
     const auto switches_at_start=grid.switch_flags;
@@ -2068,6 +2081,16 @@ public:
       if((active_bridges&bridge.flag)==bridge.flag)
         bridge.amount=std::min(1.,bridge.amount+dt/1.15);
     stepper.advance(state,grid,c,dt);
+    if(state.blackout.enabled&&!state.won) {
+      state.blackout.advance(state.elapsed-old_elapsed,10.5+.24*district,state.sweets_count()-old_pickups);
+      if(state.deaths!=old_deaths||state.player.x<=state.blackout.front) {
+        const bool caught=state.deaths==old_deaths;
+        load_tour_scene(tour_scene,old_deaths+1);
+        if(caught)notice(t("Zgasło światło. Żetony cofają ciemność.","Caught. Tokens push back the blackout."),3);
+        audio.play(AudioCue::Death);
+        return;
+      }
+    }
     if(iceberg::circuit_room(grid.template_id)&&state.sweets_count()>old_pickups) {
       for(size_t i=0;i<state.collected.size();++i)
         if(state.collected[i])grid.switch_flags|=uint64_t(1)<<i;

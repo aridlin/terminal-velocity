@@ -54,6 +54,8 @@
     const auto &view=state_.adventure;
     const auto &player=state_.player;
     if(view.notice_left>0&&!view.entry_notice)return view.notice;
+    if(state_.blackout.enabled&&!state_.blackout.moving)
+      return tr("Ruszaj! Zbierz oba żetony, by cofnąć ciemność.","Move to start. Both tokens push back the blackout.");
     if(grid_.on_tow(player.vine))return tr("Skok, by puścić uchwyt","Jump to leave the tow");
     if(player.vine>=0)return tr("Skok: puść pnącze","Jump: release vine");
     if(!view.prompt.empty())return view.prompt;
@@ -395,6 +397,28 @@
       }
     }
   }
+  void draw_blackout() {
+    const auto &wave=state_.blackout;
+    const int edge=screen(wave.front,0).first;
+    const double time=state_.elapsed;
+    const auto &district=iceberg::Districts[size_t(grid_.district)];
+    const uint32_t rim=wave.relief>0.?0x86ffe2:blend_light(district.accent,0xff654b,wave.intensity(state_.player.x));
+    // Cut the lights in vertical strips. Keep the solid silhouette of the street.
+    for(int y=4;y<rows_-3;++y) {
+      const int lag=(y*37+int(time*8))%7;
+      const int end=edge-lag/3;
+      for(int x=0;x<std::min(cols_,end);++x) {
+        auto &cell=buffer_[y][x];
+        const bool trace=(x*13+y*23+int(time*10))%41==0;
+        const uint32_t ink=cell.material?0x162033:0x080e1b;
+        cell={trace?"─":" ",Color::Default,false,false,0,trace?0x3f435au:0u,ink};
+      }
+      if(end>=0&&end<cols_) {
+        structure_cell(end,y,lag<2?"╢":lag<5?"┃":"┆",rim,0x141628);
+        if(lag==1&&end+2<cols_)paint_text(y,end+1,"╴·",rim);
+      }
+    }
+  }
   void draw_iceberg_world() {
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     for(int y=0;y<play_rows_;++y)for(int x=0;x<cols_;++x) {
@@ -624,6 +648,7 @@
       else if(node.kind==InteractionKind::Secret&&node.id==2)prop_art(x+area.w*.5,y,{"┌──┐","│ 7│","└──┘"},d.stone);
     }
     draw_machinery_reaction();
+    if(state_.blackout.enabled)draw_blackout();
     draw_water_splash();
     if(grid_.template_id==iceberg::CrownSentinel)draw_crown_sentinel();
     // Compose both couriers in world space before foreground rails and UI.
@@ -1189,7 +1214,7 @@
       if(v.selected==3&&record.complete)center(r+1,trial_record_lines(record,cols_).front(),Color::Gold);
       else if(v.selected==2)center(r+1,tr("Najdalsza wyprawa: ","Farthest expedition: ")+std::to_string(v.endless_best),Color::Gold);
     }
-    center(rows_-2,tr("W/S wybór  ENTER graj  B zagadki  R wyprawa  L język  Q wyjście","W/S choose  ENTER play  B puzzles  R new run  L language  Q quit"),Color::Text);
+    center(rows_-2,tr("W/S wybór  ENTER graj  B zagadki  E ucieczka  R nowa  L język  Q wyjdź","W/S choose  ENTER play  B puzzles  E escape  R new  L language  Q quit"),Color::Text);
     if(v.notice_left>0)center(rows_-3,v.notice,Color::Gold);
     if(v.save_error)center(rows_-1,save_failure_hint(),Color::Hazard);
     if(v.confirm_new) {
@@ -1510,7 +1535,7 @@
     if(cols_<76||rows_<24){draw_iceberg_compact();return;}
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    std::string mode=iceberg::circuit_room(grid_.template_id)?tr("ZAGADKA ","PUZZLE ")+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
+    std::string mode=iceberg::circuit_room(grid_.template_id)?(state_.blackout.enabled?tr("UCIECZKA ","ESCAPE "):tr("ZAGADKA ","PUZZLE "))+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
     const auto stats=mode+"   "+room_hud_stats();
     const int margin=cols_>=90&&std::max(iceberg::cell_length(v.room_name),iceberg::cell_length(stats))<=cols_-14?12:2;
     if(margin==12)draw_district_sign();
@@ -1543,7 +1568,8 @@
       frame(8,5,cols_-10,9,d.stone);
       center(10,tr("CHWILA ODDECHU","A MOMENT TO BREATHE"),Color::Gold);
       center(12,tr("ENTER / P wznów   M menu","ENTER / P resume   M menu"));
-      if(v.tour_scene>=0) {
+      if(state_.blackout.enabled)center(14,tr("R ponów odcinek","R retry this leg"),Color::Player);
+      else if(v.tour_scene>=0) {
         center(14,tr("↑ poprzedni pokój   ↓ następny pokój","↑ previous room   ↓ next room"),Color::Player);
         center(15,tr("Przegląd nie zapisuje postępu.","Tour progress is never saved."));
       } else center(14,tr("Postęp zapisuje się przy lampach i wyjściu.","Progress saves at lamps and when you leave."));

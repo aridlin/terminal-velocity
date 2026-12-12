@@ -366,7 +366,24 @@ struct CrownEncounter {
   bool airlock_open = false;
 };
 
+struct Blackout {
+  bool enabled=false, moving=false;
+  double front=-3., relief=0.;
+  float intensity(double courier) const {
+    if(!moving)return .12f;
+    return float(.16+.84*std::clamp(1.-(courier-front)/14.,0.,1.));
+  }
+  void advance(double dt,double speed,int tokens) {
+    // Relays push the failure back over a few frames, without teleporting the front.
+    relief+=tokens*2.5;
+    const double discharged=std::min(relief,dt*22.);
+    relief-=discharged;
+    front+=speed*dt-discharged;
+  }
+};
+
 struct GameState {
+  Blackout blackout;
   iceberg::View adventure;
   Player player;
   bool reference_movement = false;
