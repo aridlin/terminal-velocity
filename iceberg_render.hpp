@@ -183,6 +183,41 @@
 #include "iceberg_crown_scenery.hpp"
   void draw_iceberg_landmarks() {
     const auto &d=iceberg::Districts[size_t(grid_.district)];
+    if(iceberg::circuit_room(grid_.template_id)) {
+      const double row=aspect_*scale_;
+      switch(grid_.district) {
+        case 0:
+          draw_quay_wire(7,48,16,48);
+          draw_quay_wire(34,48,42,48);
+          for(double x:{17.,32.}) {
+            world_art(x-.4,48-2*row,{"╔═╗","╨╫╨"},0xb89461);
+            for(double y=48.;y<55.;y+=row)world_art(x,y,{"╫"},0x61808b);
+          }
+          for(double x=18;x<32;x+=scale_)
+            world_text(x,52.+.2*std::sin(2*x+state_.elapsed*3),"≈",0x4288a1);
+          break;
+        case 1:
+          draw_scenery_pipe({{4,48},{4,35},{16,35},{16,38}},0x926657);
+          draw_scenery_pipe({{25,41},{25,51},{16,51},{16,49}},0x946753);
+          world_art(15,35,{"╔═══╗","║ ◴ ║","╚═╤═╝"},0xc38d64);
+          break;
+        case 2:
+          for(double x:{15.,22.5}) {
+            for(double y=45.;y<49.5;y+=row)world_text(x,y,"│",0x967681);
+            world_art(x,45.,{"╥"},0xf0ac86);
+          }
+          for(double x=13.;x<25.;x+=scale_)world_text(x,45.,"─",0x927c82);
+          break;
+        case 3:
+          draw_sorting_belts();
+          for(double x:{12.,20.5}) {
+            for(double y=33.;y<41.;y+=row)world_text(x,y,"┆",0x75889e);
+            world_text(x,41.-row,"╨",0xafc3cc);
+          }
+          break;
+      }
+      return;
+    }
     if(grid_.template_id==330){draw_epilogue_landmarks();return;}
     if(iceworld::harbor_v4_room(grid_.template_id)||iceworld::harbor_v4_mission(grid_.template_id)||grid_.template_id==600||grid_.template_id==601){draw_harbor_landmarks();return;}
     if(grid_.district==5&&grid_.room_role!=iceberg::RoomRole::Secret){draw_crown_landmarks();return;}
@@ -442,7 +477,7 @@
       const auto &platform=grid_.platforms[i];
       const auto r=platform.at(state_.elapsed);
       if(platform.icy){draw_reservoir_floe(r,platform.crack_age(state_,i,state_.elapsed));continue;}
-      if(platform.fragile&&grid_.template_id==iceberg::ArchiveGlassRoom) {
+      if(platform.fragile&&grid_.district==3) {
         draw_archive_glass(r,platform.crack_age(state_,i,state_.elapsed));
         continue;
       }
@@ -505,6 +540,11 @@
       }
     }
     draw_exit_bay();
+    if(iceberg::circuit_room(grid_.template_id)) {
+      for(int i=0;i<2;++i)
+        world_text(44.+(i-1)*scale_,grid_.goal.bottom()-7.,state_.collected[i]?"◆":"◇",
+                   state_.collected[i]?0xffce70:0x9caab5);
+    }
     for(const auto &gate:grid_.gates) {
       bool closed=(grid_.switch_flags&gate.flag)!=gate.flag;
       const auto &v=state_.adventure;
@@ -1149,7 +1189,7 @@
       if(v.selected==3&&record.complete)center(r+1,trial_record_lines(record,cols_).front(),Color::Gold);
       else if(v.selected==2)center(r+1,tr("Najdalsza wyprawa: ","Farthest expedition: ")+std::to_string(v.endless_best),Color::Gold);
     }
-    center(rows_-2,tr("W/S wybór  ENTER graj  R nowa wyprawa  L język  Q wyjście","W/S choose  ENTER play  R new expedition  L language  Q quit"),Color::Text);
+    center(rows_-2,tr("W/S wybór  ENTER graj  B zagadki  R wyprawa  L język  Q wyjście","W/S choose  ENTER play  B puzzles  R new run  L language  Q quit"),Color::Text);
     if(v.notice_left>0)center(rows_-3,v.notice,Color::Gold);
     if(v.save_error)center(rows_-1,save_failure_hint(),Color::Hazard);
     if(v.confirm_new) {
@@ -1470,7 +1510,7 @@
     if(cols_<76||rows_<24){draw_iceberg_compact();return;}
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    std::string mode=v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
+    std::string mode=iceberg::circuit_room(grid_.template_id)?tr("ZAGADKA ","PUZZLE ")+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
     const auto stats=mode+"   "+room_hud_stats();
     const int margin=cols_>=90&&std::max(iceberg::cell_length(v.room_name),iceberg::cell_length(stats))<=cols_-14?12:2;
     if(margin==12)draw_district_sign();

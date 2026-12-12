@@ -4,9 +4,9 @@
     const auto [pivot,top]=screen(vine.x,vine.y);
     const auto [tip,bottom]=screen(x,y);
     const auto &beds=iceworld::pattern(grid_.template_id).optional;
-    const auto &a=beds[0],&b=beds[1];
-    const auto [left,floor_a]=screen(a.x+a.w-1.,a.y);
-    const auto [right,floor_b]=screen(b.x+1.,b.y);
+    const bool circuit=iceberg::circuit_room(grid_.template_id);
+    const auto [left,floor_a]=circuit?screen(13.,48.):screen(beds[0].x+beds[0].w-1.,beds[0].y);
+    const auto [right,floor_b]=circuit?screen(33.,44.):screen(beds[1].x+1.,beds[1].y);
     // The trellis bridges the same two beds as the vine's swing.
     for(int col:{left,right}) {
       const int floor=col==left?floor_a:floor_b;

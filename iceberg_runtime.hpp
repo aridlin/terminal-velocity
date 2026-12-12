@@ -11,6 +11,7 @@ public:
   bool profile_action_busy=false;
   std::optional<iceberg::Profile> before_tour;
   int tour_scene=-1;
+  bool circuit_active=false;
   EngineGrid grid;
   GameState state;
   FixedStepper stepper;
@@ -416,6 +417,8 @@ public:
         remember_curio(iceberg::Curio::ArchiveCall);
         grid.switch_flags|=iceberg::BasementCircuitCut;
       }
+    } else if(iceberg::circuit_room(stop.room)) {
+      grid=iceworld::build_circuit(district);
     } else {
       grid=stop.room==iceberg::CrownSentinel?iceworld::build_crown_sentinel():verified_room(stop.room,run_seed,district);
       apply_expedition_mechanics(grid);
@@ -450,10 +453,15 @@ public:
     profile.effects_volume=effects;profile.ambience_volume=ambience;profile.pause_on_focus_loss=focus_pause;profile.smooth_camera=smooth_camera;
     load_tour_scene(index);
   }
+  void start_circuit() {
+    start_tour(int(iceberg::CircuitStart));
+    circuit_active=tour_scene==int(iceberg::CircuitStart);
+  }
   void end_tour() {
     const int last_scene=tour_scene;
     profile=std::move(*before_tour);before_tour.reset();tour_scene=-1;
     reset_profile_menu();
+    if(circuit_active){circuit_active=false;return;}
     state.adventure.tour_picker=true;state.adventure.picker_choice=last_scene;
   }
   int harbor_mission_leg() const {return stage==2?0:stage==4?1:2;}
@@ -1087,7 +1095,10 @@ public:
   void advance_room_impl() {
     if(tour_scene>=0) {
       const int next=tour_scene+1;
-      if(next<int(iceberg::DebugTour.size()))load_tour_scene(next);
+      if(circuit_active&&district==5) {
+        end_tour();
+        notice(t("Ukończono wszystkie sześć zagadek.","All six puzzles cleared."),6);
+      } else if(next<int(iceberg::DebugTour.size()))load_tour_scene(next);
       else end_tour();
       return;
     }
@@ -1778,6 +1789,7 @@ public:
       }
       return;
     }
+    if(c.inspect){start_circuit();return;}
     int old_selected=v.selected;
     if(c.map && (v.selected==2||v.selected==3))run_district=(run_district+1)%(expedition_unlocked()+1);
     if(c.navigate)v.selected=(v.selected+c.navigate+8)%8;
@@ -1940,8 +1952,9 @@ public:
         c.restart=true;
       } else if(c.confirm)state.paused=false;
       else if(tour_scene>=0&&c.navigate) {
-        const int count=int(iceberg::DebugTour.size());
-        load_tour_scene((tour_scene+c.navigate+count)%count);
+        const int count=circuit_active?6:int(iceberg::DebugTour.size());
+        const int first=circuit_active?int(iceberg::CircuitStart):0;
+        load_tour_scene(first+(tour_scene-first+c.navigate+count)%count);
         state.paused=true;sync_view();
         return;
       }
@@ -2055,6 +2068,15 @@ public:
       if((active_bridges&bridge.flag)==bridge.flag)
         bridge.amount=std::min(1.,bridge.amount+dt/1.15);
     stepper.advance(state,grid,c,dt);
+    if(iceberg::circuit_room(grid.template_id)&&state.sweets_count()>old_pickups) {
+      for(size_t i=0;i<state.collected.size();++i)
+        if(state.collected[i])grid.switch_flags|=uint64_t(1)<<i;
+      if(grid.switch_flags==grid.goal_requires) {
+        v.machinery_changed=grid.goal_requires;
+        v.machinery_left=v.machinery_duration=.7;
+        audio.play(AudioCue::Door);
+      }
+    }
     update_water_splash(before,old_deaths,dt);
     if(!state.won)v.door_open=std::max(0.,v.door_open-dt*4.5);
     feedback_step(state,grid,before,old_deaths,old_pickups,old_cp,at_door,old_elapsed,dt,audio);

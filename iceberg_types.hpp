@@ -570,6 +570,8 @@ inline constexpr int GardenSeedBank = 56;
 inline constexpr int CrownSentinel = 701;
 inline constexpr uint64_t CrownArenaReached = uint64_t(1) << 46;
 inline constexpr uint64_t CrownSentinelDefeated = uint64_t(1) << 47;
+inline constexpr int CircuitBase=810;
+inline constexpr bool circuit_room(int id){return id>=CircuitBase&&id<CircuitBase+6;}
 inline constexpr std::array DebugTour{
   TourStop{0,504,25,52,{"Promy, zanurzone kadłuby i ślady na wodzie","Ferries, submerged hulls and wakes"}},
   TourStop{1,18,54,48,{"Rytm pary i boczna półka","Steam timing and the side shelf"}},
@@ -643,8 +645,16 @@ inline constexpr std::array DebugTour{
     TourStopSource::Course,{"Wyciąg nad dachami","Rooftop cable tow"}},
   TourStop{5,67,46.5,44,{"Złap uchwyt i zeskocz w prawo","Catch the tow and jump off to the right"}},
   TourStop{5,71,78.5,48,{"Zeskocz z wyciągu w lewo i wyhamuj na lodzie","Jump left off the tow and brake on the ice"}},
+  TourStop{0,CircuitBase,4,48,{"Dwa żetony otwierają bramę. Ślizg, potem skok.","Two tokens open the gate. Slide, then jump."},TourStopSource::Course,{"Pusty basen portowy","Empty berth"}},
+  TourStop{1,CircuitBase+1,4,48,{"Na tłoku wciśnij dół i skok","Press Down + Jump on the piston"},TourStopSource::Course,{"Nad kotłami","Boiler walk"}},
+  TourStop{2,CircuitBase+2,4,45,{"Spadając na markizę, przytrzymaj skok","Hold Jump as you fall onto the awning"},TourStopSource::Course,{"Markiza nad podwórzem","Courtyard canopy"}},
+  TourStop{3,CircuitBase+3,4,41,{"Rozbij szkło i skocz z końca taśmy","Break the glass and jump from the belt"},TourStopSource::Course,{"Pod czytelnią","Below the stacks"}},
+  TourStop{4,CircuitBase+4,4,48,{"Złap pnącze. Skocz w drodze na górę.","Catch the vine. Jump on the upswing."},TourStopSource::Course,{"Pod pergolą","Trellis vault"}},
+  TourStop{5,CircuitBase+5,4,48,{"Puść uchwyt nad lodem. Od razu skocz.","Drop onto the ice and jump before it cracks."},TourStopSource::Course,{"Przesiadka na grani","Ridge transfer"}},
   TourStop{5,CrownSentinel,18,48,{"Strażnik Korony — finał","Crown Sentinel — finale"},TourStopSource::Course,{"Strażnik Korony","Crown Sentinel"}},
 };
+inline constexpr size_t CircuitStart=DebugTour.size()-7;
+static_assert(DebugTour[CircuitStart].room==CircuitBase);
 // Keep the quick action pointed at the newest featured sample, independently of list order.
 inline constexpr auto DebugTourLatest = [] {
   for(size_t i=0;i<DebugTour.size();++i)

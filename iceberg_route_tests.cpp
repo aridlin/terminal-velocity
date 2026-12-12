@@ -525,8 +525,49 @@ void test_expedition_door_resume() {
   std::filesystem::remove_all(path);
 }
 
+void test_district_circuit() {
+  iceberg::SessionOptions options;options.no_save=options.mute=true;
+  AdventureSession game(options,{});
+  game.profile.story=17;
+  game.tick({.inspect=true},1./120);
+  require(game.circuit_active&&!game.state.menu,"B starts the circuit from the title");
+  for(int district=0;district<6;++district) {
+    require(game.grid.template_id==iceberg::CircuitBase+district&&game.grid.district==district&&
+            game.grid.solid_at(44,int(game.grid.goal.bottom())-1)&&!game.state.won,
+            "the district starts with a closed shutter");
+    bool touched=false;
+    for(int tick=0;tick<540&&!game.state.won;++tick) {
+      Controls c;c.move=1;
+      auto jump=[&](int from,int to){
+        c.jump_pressed|=tick==from;
+        c.jump_held|=tick>=from&&tick<=to;
+      };
+      switch(district) {
+        case 0:c.fast_fall=tick==104;jump(135,220);c.dash_pressed=tick==185;break;
+        case 1:c.fast_fall=tick==128;jump(128,218);jump(280,368);break;
+        case 2:jump(135,250);jump(280,365);break;
+        case 3:c.fast_fall=tick==119;if(tick>=120&&tick<=154)c.move=0;
+               jump(228,326);c.dash_pressed=tick==278;break;
+        case 4:jump(77,142);jump(226,320);break;
+        case 5:jump(58,115);c.fast_fall=tick==266;jump(306,390);break;
+      }
+      game.tick(c,1./120);
+      const auto &p=game.state.player;
+      touched|=district==0?p.slide_left>0.:district==1?p.support==0:
+               district==2?game.state.last_spring==0:district==3?p.support==0:p.vine>=0;
+      if(game.state.sweets_count()<2&&game.grid.switch_flags==3)
+        throw std::runtime_error("a single token unlocked both shutter contacts");
+    }
+    require(touched&&game.state.sweets_count()==2&&game.grid.switch_flags==3&&
+            game.state.won&&game.state.deaths==0,"controls alone solve the two-token puzzle");
+    game.tick({.confirm=true},1./120);
+  }
+  require(game.state.menu&&!game.circuit_active&&game.tour_scene<0&&game.profile.story==17,
+          "clearing the circuit restores the profile and returns to the title");
+}
 int main() {
   try {
+    test_district_circuit();
     test_expedition_door_resume();
     test_heatworks_route_machinery();
     test_garden_vine_and_flytrap();

@@ -6,7 +6,7 @@
     const auto &v=state_.adventure;
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    paint_text(0,1,v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):d.name.get(v.language),d.accent,true);
+    paint_text(0,1,iceberg::circuit_room(grid_.template_id)?tr("ZAGADKA ","PUZZLE ")+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):d.name.get(v.language),d.accent,true);
     int y=1;compact_paragraph(y,v.room_name,3,d.light);
     for(int x=0;x<cols_;++x)paint_text(3,x,"─",d.stone);
     if(y==2)paint_text(2,1,room_hud_stats(cols_-2),0xb3c3c8);
@@ -101,7 +101,7 @@
         for(const auto &stat:stats)paint_text(y++,2,stat,d.accent);
       }
       if(v.notice_left>0){y=notice_row;compact_paragraph(y,v.notice,rows_-3,d.accent);}
-      paint_text(rows_-3,2,tr("↑↓ wybór · ENTER graj","↑↓ choose · ENTER play"),d.light);
+      paint_text(rows_-3,2,tr("↑↓ wybór · ENTER graj · B zagadki","↑↓ choose · ENTER play · B puzzles"),d.light);
       paint_text(rows_-2,2,tr("R nowa wyprawa · L język","R new expedition · L language"),d.light);return;
     }
     if(state_.journal||v.map)draw_iceberg_journal();

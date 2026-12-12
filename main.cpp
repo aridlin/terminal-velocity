@@ -1046,6 +1046,7 @@ void reset_player(GameState &state) {
 }
 
 #include "iceberg_crown_boss.hpp"
+#include "iceberg_circuit.hpp"
 #include "iceberg_traversal_inspection.hpp"
 
 void move_axis(const EngineGrid &grid, Player &player, double dt, char axis) {
@@ -1933,6 +1934,9 @@ void update_camera(GameState &state, const EngineGrid &grid, int view_width,
     state.look_y+=(down-state.look_y)*(1.-std::exp(-dt*(soft?14.:20.)));
   }
   x+=state.look_x;y+=state.look_y;
+  // Show the lower landing while the courier is still deciding where to drop.
+  if(grid.template_id==iceberg::CircuitBase+3||grid.template_id==iceberg::CircuitBase+2)
+    y=std::max(y,50.5-h);
   if(soft&&tracking) {
     const auto follow=[dt](double camera,double target,double visible,double zone,double rate) {
       const auto closest=clamp(camera,target-visible*zone,target+visible*zone);
