@@ -240,17 +240,30 @@
       bool interior=true;
       for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx)
         interior=interior&&grid_.solid_at(x+dx,y+dy);
-      if(interior)world_text(x,y,((x/8+y/5)%4==0)?"▥▥":"┌─┐",((x/8+y/5)%4==0)?0x886c48:0x29434d);
+      if(!interior)continue;
+      if(id==600||id==601) {
+        const auto [left,top]=screen(x,y);
+        const bool lit=(x/8+y/5)%4==0;
+        for(int i=0;i<4;++i) {
+          if(top<4||top>=rows_-3||left+i<0||left+i>=cols_)continue;
+          auto &cell=buffer_[top][left+i];
+          cell={i==0?"▐":i==3?"▌":"▥",Color::Decor,false,false,0,
+                uint32_t(i==0||i==3?0x2d4d59:lit?0xc09461:0x355766),
+                uint32_t(i==0||i==3?d.stone:lit?0x715240:0x213f50)};
+        }
+      } else world_text(x,y,((x/8+y/5)%4==0)?"▥▥":"┌─┐",((x/8+y/5)%4==0)?0x886c48:0x29434d);
     }
     if(id==600) {
-      world_art(3,48-9*aspect_*scale_,{"      ╱──────────────────╲"," ╔═══╧════════════════════╧═══╗",tr(" ║       P O C Z T A          ║"," ║         P O S T            ║")," ╟────────────────────────────╢"," ║ ▤▤  ▤▤  ▤▤   ╭─────╮  ▤▤   ║"," ║              │ ░░░ │       ║"," ║  ▱▱▱         │ ░░░ │       ║"," ╚══════════════╧═════╧═══════╝"},d.stone);
+      draw_post_office();
       // A letter feeds under the descending stamp inside the postal window.
       double feed=std::fmod(time,3.);
       double row=aspect_*scale_;
       world_art(4,48-5*row,{"╔══════╗","║      ║","║      ║","╠══════╩══════╗","╨             ╨"},0x947959);
       world_art(4+5*scale_,48-(feed>1.5&&feed<2.?3:4)*row,{"▐█▌"},0xb39878);
       world_art(4+std::min(feed,2.5)*3*scale_,48-3*row,{"✉"},d.light);
-      world_art(40,39-7*aspect_*scale_,{"    ╱────────────╲","╭──╧──────────────╧──╮","│  ▣   ▣   ▣   ▣     │","├────────────────────┤","│  ╭──╮    ╭──╮      │","│  │  │    │  │      │","╰──┴──┴────┴──┴──────╯"},d.stone);
+      quay_facade(40,39,22,6,0x1b3440);
+      world_art(40,39-7*aspect_*scale_,{"    ╱────────────╲","╭──╧──────────────╧──╮","│  ▣   ▣   ▣   ▣     │","├────────────────────┤","│  ╭──╮    ╭──╮      │","│  │  │    │  │      │","╰──┴──┴────┴──┴──────╯"},0x638d98);
+      quay_facade(59,43,21,5,0x2d3034);
       world_art(59,43-5*aspect_*scale_,{"╭───────────────────╮",tr("│ KAWA • NAPRAWY    │","│ COFFEE • REPAIRS  │"),"├───────────────────┤","│ ▤▤ ▤▤   ╭────╮    │","╰─────────┴────┴────╯"},0x5f777b,true);
       draw_scenery_pipe({{57,40.5},{57,34},{76,34},{76,43.5}},0x596d73);
       draw_scenery_pipe({{76,35.6},{81,35.6},{81,44}},0x52686f);
@@ -261,7 +274,9 @@
       return;
     }
     if(id==601) {
-      world_art(8,55-8*aspect_*scale_,{"╭─────────────────────────╮",tr("│ SZKOŁA NA NABRZEŻU      │","│ LESSONS ON THE QUAY     │"),"├─────────────────────────┤","│ ▤▤ ▤▤ ▤▤  ╭─────╮  ▤▤   │","│           │     │       │","│           │  ○  │       │","╰───────────┴─────┴───────╯"},d.stone);
+      quay_facade(8,55-aspect_*scale_,27,7,0x192f3b);
+      world_art(8,55-8*aspect_*scale_,{"╭─────────────────────────╮",tr("│ SZKOŁA NA NABRZEŻU      │","│ LESSONS ON THE QUAY     │"),"├─────────────────────────┤","│ ▤▤ ▤▤ ▤▤  ╭─────╮  ▤▤   │","│           │     │       │","│           │  ○  │       │","╰───────────┴─────┴───────╯"},0x759ca7);
+      quay_facade(70,49,20,5,0x192f3b);
       world_art(70,49-5*aspect_*scale_,{"╭──────────────────╮","│ ▥▥▥  ▥▥▥  ▥▥▥    │","├──────────────────┤","│  ▱▱▱  ▱▱▱  ▱▱▱   │","╰──────────────────╯"},d.stone);
       world_art(137,43-7*aspect_*scale_,{"        ╔══════════════╗","        ║              │","        ║              │","        ║             ╱╲","        ║            ▐▣▣▌","        ║","════════╩═══════════════"},d.stone);
       draw_lesson_ferry_signals();

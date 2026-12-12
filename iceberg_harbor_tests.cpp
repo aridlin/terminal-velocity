@@ -214,6 +214,35 @@ int main() {
 
     s.begin_campaign(true);s.state.menu=false;
     check_harbor(s.grid.template_id==600,"new campaigns begin on the inhabited architectural quay");
+    {
+      auto shot=s.state;
+      shot.adventure.door_left=0;
+      CellFrame frame;
+      cell_frame_sink=[&](const CellFrame &cells){frame=cells;};
+      for(auto [width,height]:{std::pair{34,24},{56,20},{110,34}}) {
+        update_camera(shot,s.grid,width,height-7,2.,10.);
+        shot.adventure.presentation_time=1.;
+        RenderGrid(s.grid,shot,height,width,2.).draw();
+        const auto initial=frame;
+        int lettering=0,edge=0;
+        for(const auto &row:frame)for(const auto &cell:row) {
+          lettering+=cell.rgb==0xf5cc81&&cell.glyph!=" ";
+          edge+=cell.color==Color::Player&&cell.braille_mask!=0;
+        }
+        check_harbor(lettering>=4&&edge>0,"the post office sign and walkable quay edge remain distinct");
+        shot.adventure.presentation_time=13.;
+        RenderGrid(s.grid,shot,height,width,2.).draw();
+        int windows=0;
+        for(int y=4;y<height-3;++y)for(int x=0;x<width;++x) {
+          const auto &a=initial[y][x],&b=frame[y][x];
+          if(a.color==Color::Player&&a.braille_mask&&b.braille_mask!=a.braille_mask)
+            throw std::runtime_error("ambient light changed a walkable edge");
+          if(a.glyph=="▐"&&b.glyph==a.glyph&&a.rgb!=b.rgb)++windows;
+        }
+        if(width==110)check_harbor(windows>0,"distant windows change on the presentation clock");
+      }
+      cell_frame_sink={};
+    }
     auto worker=std::find_if(s.grid.interactions.begin(),s.grid.interactions.end(),
       [](const Interaction &node){return node.kind==InteractionKind::DockWorker;});
     check_harbor(worker!=s.grid.interactions.end(),"the quay dockworker has a real conversation target");
