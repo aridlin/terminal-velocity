@@ -299,14 +299,58 @@
     }
   }
   void draw_epilogue_landmarks() {
+    // The morning round returns to the same post office, one level down.
+    draw_post_office();
+    const double row=aspect_*scale_;
+    const double floor=49.+.125*row;
     const auto &d=iceberg::Districts[0];
-    world_art(3,39,{"       ╱──────────────────────╲","  ╔═══╧════════════════════════╧═══╗","  ║   ░░░░░░   ░░░░░░   ░░░░░░     ║","  ║                                ║","  ║         P O C Z T A            ║","  ║  ╭──────╮  ╔════╗  ╭──────╮    ║","  ║  │ ▤▤▤▤ │  ║    ║  │ ▤▤▤▤ │    ║","  ╚══╧══════╧══╩════╩══╧══════╧════╝"},d.stone);
-    world_art(52,42,{"    ╱────────────╲","   ╱______________╲","   │ ░░░░  ░░░░   │","   ├──────────────┤","   │ ░░░░  ░░░░   │","   ╰──────────────╯"},d.stone);
-    world_art(104,41,{"╭──────────────────────────╮",tr("│ CZYTELNIA · DRZWI OTWARTE│","│ READING ROOM · OPEN      │"),"├──────────────────────────┤","│ ▤▤▤▤   ▤▤▤▤   ▤▤▤▤       │","│                          │","╰──────────────────────────╯"},d.stone);
-    world_art(45,45,(grid_.switch_flags&1)?std::vector<std::string>{"  ·    ·    ·  ","╔═════════════╗","║░░░░░░░░░░░░░║","╚═════════════╝"}:std::vector<std::string>{"               ","╔═════════════╗","║             ║","╚═════════════╝"},d.accent);
-    world_art(119,41,{"╭──────────────╮",tr("│ SPIS · WGLĄD │","│ REGISTER     │"),"│ ▤▤▤▤▤▤▤▤▤▤▤  │","╰──────────────╯"},(grid_.switch_flags&2)?d.light:d.stone);
-    double clock=state_.adventure.presentation_time;
-    double tram=std::fmod(clock*5,270.)-40.;draw_dock_tram(tram,31);
-    world_art(0,31+5*aspect_*scale_,{std::string(200,'=')},d.shadow);
-    for(int i=0;i<6;++i)world_text(6+i*34,5+i%2,"╲    ╲",d.stone);
+    back_facade(53,49,49,10,0x243b46);
+    back_facade(104,49,28,8,0x2a414b);
+    world_art(104,floor-8*row,{"╭──────────────────────────╮",
+      tr("│ CZYTELNIA · DRZWI OTWARTE│","│ READING ROOM · OPEN      │"),
+      "├──────────────────────────┤","│ ▤▤▤▤   ▤▤▤▤   ▤▤▤▤       │",
+      "│                          │","│   ╭────╮      ╭────╮     │",
+      "│   │    │      │    │     │","╰───┴────┴──────┴────┴─────╯"},0x9eb7b2);
+    for(int bay=0;bay<3;++bay) {
+      const auto [left,foot]=screen(54+bay*6.,floor);
+      for(int y=1;y<=8;++y)for(int x=0;x<12;++x) {
+        const bool mullion=x==0||x==6||x==11||y==5;
+        const bool shade=(x+bay*3+y)%7<2;
+        structure_cell(left+x,foot-y,mullion?(y==5?"─":"│"):shade?"╱":" ",
+          mullion?0x405561:0x9f8460,mullion?0x182b39:y>5?0xb28b5e:0x795b42);
+      }
+    }
+    // Benches, enamel streetlights and planters are seated on the pavement.
+    for(int pos:{23,78,144,167,186}) {
+      auto [x,base]=screen(pos,floor);
+      for(int y=1;y<10;++y)structure_cell(x,base-y,y==1?"╨":"║",0x6a878e,0x243d48);
+      for(int i=0;i<6;++i)structure_cell(x+i,base-10,i?"─":"╭",0x78949a);
+      for(int i=3;i<7;++i)structure_cell(x+i,base-9,"▀",0xf4ca86,0x765540);
+      for(int i=2;i<=13;++i) {
+        structure_cell(x+i,base-3,"▄",0xac7651);
+        structure_cell(x+i,base-2,"▀",0xc5905b);
+        if(i==3||i==12)structure_cell(x+i,base-1,"╨",0x738a8d);
+      }
+    }
+    world_art(119,floor-8*row,{"╭──────────────╮",tr("│ SPIS · WGLĄD │","│ REGISTER     │"),
+      "│ ▤▤▤▤▤▤▤▤▤▤▤  │","╰─────┬──┬─────╯","      │  │","      │  │","      │  │","      ╧  ╧"},
+      (grid_.switch_flags&2)?d.light:0x8ca1a7);
+  }
+  void draw_seed_bed(double center,double floor,bool planted) {
+    auto [x,foot]=screen(center,floor+.125*aspect_*scale_);
+    for(int i=-7;i<=7;++i) {
+      structure_cell(x+i,foot-1,"▄",0x714937,0x966147);
+      structure_cell(x+i,foot-2,"▀",0xe5ac65,0x644934);
+    }
+    if(!planted) {
+      prop_art(center,floor-2*aspect_*scale_,{"╭─╮","│⠿│","╰─╯"},0xe4ad68);
+      return;
+    }
+    for(int i=-6;i<=6;i+=3) {
+      const int height=i%2?4:3;
+      for(int k=3;k<=height;++k)structure_cell(x+i,foot-k,"│",0x87be83);
+      structure_cell(x+i-1,foot-height,"◥",0x71a47a);
+      structure_cell(x+i+1,foot-height,"◤",0xabce89);
+      structure_cell(x+i,foot-height-1,"✦",i%2?0xf9bd7a:0xf4dba3);
+    }
   }

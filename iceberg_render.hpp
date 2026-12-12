@@ -526,7 +526,7 @@
         if(!(grid_.switch_flags&4))prop_art(x+1.5,y,{"╭─────╮","│┌─┬─┐│","│├─┘ ││","│└───┘│","╰─────╯"},d.light);
       } else if(node.kind==InteractionKind::Epilogue) {
         bool done=grid_.switch_flags&(uint64_t(1)<<node.id);
-        if(node.id==0)prop_art(x+1.5,y,done?std::vector<std::string>{" · · · ","╔═════╗","║░░░░░║","╚═════╝"}:std::vector<std::string>{" ╭─╮ "," │⠿│ "," ╰─╯ "},d.accent);
+        if(node.id==0)draw_seed_bed(x+1.5,y,done);
         else prop_art(x+1.5,y,{"╭─────╮","│▤▤▤▤▤│","╰─────╯"},done?d.light:d.accent);
       } else if(node.kind==InteractionKind::Deliver) {
         world_art(x,y-3.2,{"╭─────╮","│ ▥▥▥ │","│  ▱  │","╰─────╯"},d.accent);

@@ -58,7 +58,7 @@ SSH: `ssh -t gra@prol.aridlin.pl`. Play as a guest or sign in with your website 
 | U | Mute/unmute |
 | Q | Save and quit |
 
-The amber body means a dash is ready; blue means it is spent or temporarily restricted by a delivery. Pale cyan **✦** refills restore the dash. Warm **◆** treasures are optional. Lamps mark checkpoints. Bright platform edges are collidable; dim architecture is scenery. Red hazards remain dangerous during a dash.
+The amber body means a dash is ready; blue means it is spent or temporarily restricted by a delivery. The hanging cyan **▥** cells restore a spent dash. An empty casing lights up again after 2.5 seconds. The **◆** tokens are optional. Lamps mark checkpoints. Bright platform edges are collidable; dim architecture is scenery. Red hazards remain dangerous during a dash.
 
 Three techniques extend the original forgiving movement: **dash along the ground, then jump** to keep momentum; **dash upward beside a wall, then jump** to bounce away; **jump from a rising platform** to inherit its lift. Keep holding forward and press Jump as the ground dash ends to carry speed into takeoff. The first 67 ms after the dash still count, with less carry the longer you wait. Lessons have nearby checkpoints, and expert routes combine these techniques.
 

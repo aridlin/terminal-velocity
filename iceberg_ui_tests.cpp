@@ -10,6 +10,19 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto quay=iceworld::build_epilogue();
+    auto shot=new_state(quay);
+    shot.camera_x=31;shot.camera_y=33;
+    for(int planted:{0,1}) {
+      quay.switch_flags=planted;
+      RenderGrid(quay,shot,34,110,2.).draw();
+      int flowers=0;
+      for(const auto &row:frame)for(const auto &cell:row)
+        flowers+=cell.glyph=="✦"&&(cell.rgb==0xf9bd7a||cell.rgb==0xf4dba3);
+      ui_check(flowers==planted*5,"the morning planter follows Celina's delivery state");
+    }
+  }
+  {
     auto port=iceworld::build_harbor_settlement_v4();
     auto shot=new_state(port);shot.adventure.presentation_time=3.2;
     update_camera(shot,port,110,27,2.,10.);

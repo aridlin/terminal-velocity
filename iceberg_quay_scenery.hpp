@@ -5,6 +5,7 @@
     const double clock=state_.adventure.presentation_time;
     const double row=aspect_*scale_;
     const double quay=grid_.spawn_y+kPlayerHeight;
+    const bool dawn=grid_.template_id==330;
     const int far_x=int(std::floor(state_.camera_x*.24/scale_));
     const int near_x=int(std::floor(state_.camera_x*.56/scale_));
     const int horizon=4+int(std::floor((12.8+(quay-16.8-state_.camera_y)*.52)/row));
@@ -26,10 +27,12 @@
       // The blue open space is brightest just over the distant rooftops.
       const double fog=clamp((20.-altitude)/14.,0.,1.);
       uint32_t bg=blend_light(0x0b1621,0x244556,fog);
+      if(dawn)bg=blend_light(0x405e78,0xffbc8a,fog);
       uint32_t fg=0x345567;
       const char *mark=" ";
       if(altitude<peak&&face<11) {
         bg=face<8?0x182e3d:0x142737;
+        if(dawn)bg=blend_light(bg,face<8?0x98675d:0x6f5870,.68);
         if(altitude==peak-1){mark="▀";fg=0x294654;}
         else if(face==2||face==5) {
           if((peak-altitude)%3==0&&(tower+altitude+face)%4!=0) {
@@ -41,7 +44,8 @@
       }
       if(altitude<=roof&&col!=14) {
         bg=col<10?0x10232f:0x0d1e2b;
-        fg=0x2a4350;
+        if(dawn)bg=col<10?0x364252:0x293443;
+        fg=dawn?0x665c62:0x2a4350;
         if(altitude==roof)mark=col==0?"╭":col==13?"╮":"─";
         else if(col==0||col==10)mark="│";
         else if((roof-altitude)%3==2&&col>=2&&col<=8&&col%3!=1) {
@@ -66,7 +70,7 @@
   }
 
   void draw_post_office() {
-    auto [left,feet]=screen(3,48);
+    auto [left,feet]=screen(3,grid_.template_id==330?49.:48.);
     const int top=feet-9;
     constexpr uint32_t trim=0x578492,brass=0xc89960;
     const std::string sign=tr("P O C Z T A","P O S T");
@@ -295,9 +299,9 @@
     }
   }
   void draw_quay_transit() {
-    if(grid_.template_id!=600)return;
+    if(grid_.template_id!=600&&grid_.template_id!=330)return;
     const auto &view=state_.adventure;
-    const bool restored=view.story&(uint64_t(1)<<16);
+    const bool restored=grid_.template_id==330||(view.story&(uint64_t(1)<<16));
     const int origin=int(state_.camera_x*.56/scale_);
     const int rail=screen(0,37.).second;
     if(rail<4||rail-6>=rows_-3)return;

@@ -58,7 +58,7 @@ Domyślne wejście linuksowe używa zdarzeń naciśnięcia i zwolnienia klawiszy
 | U | Wyciszenie |
 | Q | Zapis i wyjście |
 
-Złoty tułów oznacza gotowy zryw, niebieski — zużyty albo chwilowo ograniczony przez przesyłkę. Jasnoturkusowe **✦** odnawiają zryw; ciepłe **◆** są opcjonalnymi znajdźkami. Lampy wyznaczają punkty powrotu. Jasne krawędzie platform są fizyczne, przygaszona architektura jest tłem. Zryw nie chroni przed czerwonym zagrożeniem.
+Złoty tułów oznacza gotowy zryw, niebieski — zużyty albo chwilowo ograniczony przez przesyłkę. Wiszące turkusowe ogniwa **▥** odnawiają zużyty zryw. Pusta obudowa rozświetla się ponownie po 2,5 sekundy. Żetony **◆** są opcjonalne. Lampy wyznaczają punkty powrotu. Jasne krawędzie platform są fizyczne, przygaszona architektura jest tłem. Zryw nie chroni przed czerwonym zagrożeniem.
 
 Trzy techniki: **zryw po ziemi i natychmiastowy skok** zachowuje rozpęd; **zryw w górę przy ścianie, potem skok** wybija od ściany; **skok z wznoszącej się windy** przejmuje jej prędkość. Przytrzymaj kierunek ruchu i skocz pod koniec zrywu po ziemi. Masz jeszcze 67 ms po jego zakończeniu. Im później skoczysz, tym krócej utrzymasz rozpęd. Lekcje mają bliskie punkty powrotu, a trasy mistrzowskie łączą te ruchy.
 
