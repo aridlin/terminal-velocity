@@ -362,6 +362,7 @@
       if(!cell.background)cell.background=iceberg_light(state_.camera_x+x*scale_,state_.camera_y+y*aspect_*scale_);
       buffer_[y+4][x]=std::move(cell);
     }
+    draw_landing_dust();
     draw_iceberg_landmarks();
     draw_expedition_infrastructure();
     if(grid_.template_id==iceberg::BreakwaterSurvey) {

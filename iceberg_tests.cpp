@@ -145,6 +145,61 @@ int main(int argc,char **argv) {
     physics.advance(jumping,flat,input,1./120);input.dash_pressed=false;input.jump_pressed=true;input.jump_held=true;
     physics.advance(jumping,flat,input,1./120);
     check(jumping.player.vx>24&&jumping.player.vy<-19&&jumping.player.dash_jump_left>0,"dash jump preserves horizontal momentum");
+    {
+      constexpr double dt=1./120;
+      auto coast=jumping, brake=jumping, reference=jumping;
+      reference.reference_movement=true;
+      Controls neutral;neutral.jump_held=true;
+      Controls reverse=neutral;reverse.move=-1;
+      update_step(brake,flat,reverse,dt);
+      update_step(reference,flat,neutral,dt);
+      check(brake.player.vx<reference.player.vx&&reference.player.vx<jumping.player.vx,
+            "reversal brakes immediately and reference movement retains its drag");
+      for(int i=1;i<6;++i)update_step(coast,flat,neutral,dt);
+      check(coast.player.vx==jumping.player.vx,"neutral dash jump carries speed through the first six steps");
+      update_step(coast,flat,neutral,dt);
+      check(coast.player.vx<jumping.player.vx,"neutral drag resumes after 50 ms");
+
+      GameAudio silent;silent.muted=true;
+      auto view=jumping;view.menu=false;view.camera_y=38;
+      auto effects=[&](Player before,double elapsed) {
+        feedback_step(view,flat,before,view.deaths,view.sweets_count(),view.checkpoint,
+                      view.won,view.elapsed,elapsed,silent);
+      };
+      auto before=view.player;before.dash_jump_left=0;
+      effects(before,dt);
+      check(view.afterimages.size()==1,"dash jumps emit a trail even on simultaneous launch");
+      view.player.x+=5;
+      CellFrame frame;
+      cell_frame_sink=[&](const CellFrame &cells){frame=cells;};
+      auto trail_color=[&]() {
+        RenderGrid(flat,view,34,110,2).draw();
+        for(const auto &row:frame)for(const auto &cell:row)
+          if(cell.color==Color::Trail)return cell.rgb;
+        return uint32_t(0);
+      };
+      const auto bright=trail_color();
+      view.player.momentum_left=0;
+      effects(view.player,.06);
+      const auto dim=trail_color();
+      check(bright>dim&&dim!=0,"rendered trail fades before expiring");
+      effects(view.player,.06);
+      check(trail_color()==0,"expired trail disappears");
+      view.player.grounded=true;view.player.y=50-kPlayerHeight;
+      before=view.player;before.grounded=false;before.vy=6;
+      effects(before,dt);
+      check(view.dust.life==0,"soft landing stays clear");
+      before.vy=kMaxFallSpeed;effects(before,dt);
+      effects(view.player,.1);
+      RenderGrid(flat,view,34,110,2).draw();
+      int flecks=0;
+      for(const auto &row:frame)for(const auto &cell:row)
+        flecks+=cell.glyph=="⠔"||cell.glyph=="⠢";
+      check(view.dust.strength==1&&flecks>=2,"hard landing throws visible frost to both sides");
+      reset_player(view);
+      check(view.dust.life==0&&view.afterimages.empty(),"retry clears movement effects");
+      cell_frame_sink={};
+    }
     auto wall=flat;wall.add_solid_rect(12,20,2,30);
     auto bouncing=new_state(wall);bouncing.player.x=12-kPlayerWidth-.02;bouncing.player.y=44;
     input={};input.aim_y=-1;input.dash_pressed=true;physics={};

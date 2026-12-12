@@ -1,4 +1,20 @@
 // RenderGrid members. Reactions are cosmetic, bounded and deterministic.
+  void draw_landing_dust() {
+    const auto &dust=state_.dust;
+    if(dust.life<=0)return;
+    const double age=1.-dust.life/.24;
+    // Two small fans leave the feet. Draw under all interactive objects.
+    for(int side:{-1,1})for(int i=0;i<2+int(dust.strength*3);++i) {
+      double reach=.6+age*(1.6+2.2*dust.strength)*(1.-.14*i);
+      double height=.35+4*age*(1-age)*(.25+.32*i)*(.5+dust.strength);
+      auto [x,y]=screen(dust.x+side*reach,dust.y-height);
+      if(x<0||x>=cols_||y<4||y>=4+play_rows_)continue;
+      auto &cell=buffer_[y][x];
+      if(cell.color!=Color::Default&&cell.color!=Color::Decor)continue;
+      cell.glyph=age>.65?"⠂":side<0?"⠔":"⠢";
+      cell.rgb=blend_light(cell.background,0xbce7ed,(1-age)*(.55+.45*dust.strength));
+    }
+  }
   void draw_water_splash() {
     const auto &v=state_.adventure;
     if(v.water_splash_left<=0)return;

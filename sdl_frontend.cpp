@@ -14,6 +14,14 @@ namespace {
 constexpr int W = 1280, H = 720;
 constexpr double PPU = 30.0;
 
+void set_game_icon(SDL_Window *window) {
+  const auto file = audio_directory().parent_path() / "terminal-velocity.bmp";
+  if (auto *icon = SDL_LoadBMP(file.string().c_str())) {
+    SDL_SetWindowIcon(window, icon);
+    SDL_FreeSurface(icon);
+  }
+}
+
 bool is_confirm_key(SDL_Scancode key) {
   return key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER;
 }
@@ -1015,6 +1023,7 @@ int terminal_window_main(int argc,char **argv) {
   SDL_Window *window=SDL_CreateWindow("Terminal Velocity • Unicode",SDL_WINDOWPOS_CENTERED,
     SDL_WINDOWPOS_CENTERED,1100,680,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
   if(!window){SDL_Quit();return 1;}
+  set_game_icon(window);
   ren=SDL_CreateRenderer(window,-1,SDL_RENDERER_ACCELERATED);
   if(!ren)ren=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);
   if(!ren){SDL_DestroyWindow(window);SDL_Quit();return 1;}
@@ -1328,6 +1337,7 @@ int diagnostic_window_main(int argc, char **argv) {
     SDL_Quit();
     return 1;
   }
+  set_game_icon(window);
   ren = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
   if (!ren)
     ren = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
@@ -1492,6 +1502,7 @@ int online_window(const party::ConnectionArgs &args) {
   if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_EVENTS)!=0)return 2;
   SDL_Window *window=SDL_CreateWindow("Terminal Velocity — Multiplayer",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1100,680,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
   if(!window){SDL_Quit();return 2;}
+  set_game_icon(window);
   ren=SDL_CreateRenderer(window,-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC);
   if(!ren)ren=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);
   if(!ren){SDL_DestroyWindow(window);SDL_Quit();return 2;}

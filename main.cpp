@@ -71,6 +71,8 @@ constexpr double kWallJumpX = 16.5;
 constexpr double kWallJumpY = 22.5;
 constexpr double kDashSpeed = 32.0;
 constexpr double kDashTime = 0.18;
+constexpr double kDashJumpMarker = .8;
+constexpr double kDashJumpCoast = .05;
 constexpr double kLandingDashCooldown = .110;
 constexpr double kLedgeHangDepth = .55;
 constexpr double kLedgeClimbTime = .24;
@@ -392,6 +394,9 @@ struct GameState {
     double x, y, life;
   };
   std::vector<Afterimage> afterimages;
+  struct LandingDust {
+    double x = 0, y = 0, strength = 0, life = 0;
+  } dust;
   double step_distance = 0, trail_clock = 0, pickup_flash = 0;
   int step_variant = 0;
   std::string moment;
@@ -960,6 +965,9 @@ GameState new_state(const EngineGrid &grid) {
 }
 
 void reset_player(GameState &state) {
+  state.dust = {};
+  state.afterimages.clear();
+  state.trail_clock = 0;
   state.player.x = state.spawn_x;
   state.player.y = state.spawn_y;
   state.player.vx = 0.0;
@@ -1206,7 +1214,7 @@ bool update_step(GameState &state, const EngineGrid &grid,
         player.jump_buffer_left = 0;
         player.grounded = false;
         player.momentum_left = .42;
-        player.dash_jump_left = .8;
+        player.dash_jump_left = kDashJumpMarker;
       } else if (wall && player.vy < -10) {
         player.vx = -wall * 20.; player.vy = -29.;
         player.dash_time_left = 0; player.jump_buffer_left = 0;
@@ -1300,7 +1308,12 @@ bool update_step(GameState &state, const EngineGrid &grid,
   } else if (player.grounded) {
     player.vx = approach_zero(player.vx, (ice ? ice_friction : kGroundFriction) * dt);
   } else if (controls.move == 0 && player.wall_lock_left <= 0.0) {
-    player.vx = approach_zero(player.vx, 24.0 * dt);
+    // Give the launch six fixed steps of neutral input without drag.
+    // Steering against the jump still brakes on the very first step.
+    const bool coasting = remember_direction && player.momentum_left > 0 &&
+                          player.dash_jump_left > kDashJumpMarker - kDashJumpCoast + 1e-9 &&
+                          std::abs(player.vx) > kMaxRunSpeed;
+    if (!coasting) player.vx = approach_zero(player.vx, 24.0 * dt);
   }
 
   double gravity = kGravity;
@@ -1674,6 +1687,7 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     m.vy += dt * 6;
   }
   std::erase_if(s.motes, [](const auto &m) { return m.life <= 0; });
+  s.dust.life = std::max(0., s.dust.life - dt);
   for (auto &t : s.afterimages)
     t.life -= dt;
   std::erase_if(s.afterimages, [](const auto &t) { return t.life <= 0; });
@@ -1698,7 +1712,10 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     audio.play(AudioCue::Jump);
   }
   if (!before.grounded && p.grounded && before.vy > 4) {
-    audio.play(AudioCue::Land);
+    const double impact = clamp((before.vy - 10.) / (kMaxFallSpeed - 10.), 0., 1.);
+    audio.play(AudioCue::Land, g.adventure_level ? float(.55 + .45 * impact) : 1.f);
+    if (g.adventure_level && impact > 0)
+      s.dust = {p.x + kPlayerWidth * .5, p.y + kPlayerHeight, impact, .24};
     burst(s, p.x + .45, p.y + kPlayerHeight, 5, false);
   }
   if (!before.dash_available && p.dash_available && !p.grounded) {
@@ -1726,10 +1743,13 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     }
   }
   s.trail_clock += dt;
-  if (p.dash_time_left > 0 && s.trail_clock > .025) {
+  const bool launching = g.adventure_level && p.dash_jump_left > before.dash_jump_left;
+  const bool boosted = g.adventure_level && p.momentum_left > 0 && !p.grounded &&
+                       std::abs(p.vx) > kMaxRunSpeed && p.dash_jump_left > 0;
+  if (launching || ((p.dash_time_left > 0 || boosted) && s.trail_clock > .025)) {
     s.trail_clock = 0;
     if (s.afterimages.size() < 8)
-      s.afterimages.push_back({before.x, before.y, .14});
+      s.afterimages.push_back({before.x, before.y, boosted ? .10 : .14});
   }
   (void)g;
 }
@@ -2592,6 +2612,7 @@ private:
            wy = state_.camera_y + y * aspect_ * scale_;
     unsigned solid = 0, edge = 0, hazard = 0, body = 0, goal = 0, ghost = 0,
              trail = 0;
+    double trail_life = 0;
     for (int dy = 0; dy < 4; ++dy)
       for (int dx = 0; dx < 2; ++dx) {
         double a = wx + (dx + .5) * scale_ / 2,
@@ -2602,8 +2623,10 @@ private:
           body |= dot;
         for (const auto &t : state_.afterimages)
           if (Rect{t.x, t.y, kPlayerWidth, kPlayerHeight}.intersects(
-                  {a, b, .01, .01}))
+                  {a, b, .01, .01})) {
             trail |= dot;
+            trail_life = std::max(trail_life, t.life);
+          }
         for (const auto &g : state_.ghosts)
           if (Rect{g.x, g.y, kPlayerWidth, kPlayerHeight}.intersects(
                   {a, b, .01, .01}))
@@ -2624,8 +2647,12 @@ private:
           true);
     if (hazard)
       return braille_cell(hazard, Color::Hazard, true);
-    if (trail && !solid && !ghost)
-      return braille_cell(trail, Color::Trail);
+    if (trail && !solid && !ghost) {
+      auto cell = braille_cell(trail, Color::Trail);
+      if (grid_.adventure_level)
+        cell.rgb = blend_light(iceberg_light(wx,wy), 0xffcd86, std::min(1., trail_life / .14));
+      return cell;
+    }
     if (ghost && !solid)
       return braille_cell(ghost, Color::Ghost);
     if (goal && !grid_.adventure_level)
