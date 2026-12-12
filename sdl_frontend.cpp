@@ -1068,6 +1068,7 @@ int terminal_window_main(int argc,char **argv) {
       options.no_save=args.smoke||!screenshot.empty();options.mute|=options.no_save;
       AdventureSession session(options,options.no_save?std::filesystem::path{}:iceberg::SaveStore::default_file());
       if(scene=="play")session.state.menu=false;
+      if(scene=="escape")session.start_circuit(true,true);
       if(scene=="blackout")session.start_circuit(true);
       if(scene=="puzzles")session.start_circuit();
       if(scene=="parkour")session.start_tour(int(iceberg::DebugTourLatest));

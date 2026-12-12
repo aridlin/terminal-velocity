@@ -97,6 +97,8 @@ Naciśnij **E** w menu głównym, by uciec przed ciemnością. Czas rusza po pie
 
 W zagadkach i podczas ucieczki naciśnij **E** przy lampie, by podjąć się dostawy. Bateria działa cztery sekundy, a każdy żeton dodaje 0,4 s. Szkło blokuje zryw. Aby ostemplować paczkę, złap pnącze lub wyciąg. Zbierz oba żetony i dotrzyj do odbiornika przy bramie, by zyskać dodatkowy zryw w powietrzu w kolejnym pokoju.
 
+Naciśnij **X** w menu, aby uruchomić **Ucieczkę bez końca**. Każda runda prowadzi przez sześć dzielnic w losowej kolejności. Trzy warianty każdej dzielnicy zmieniają lądowisko i położenie żetonów. Masz trzy życia. Upadek, złapanie, rozładowanie baterii lub ręczny powrót kosztują jedno. Za odcinek zdobywasz 100 punktów, za dostawę kolejne 50. Przy wyjściu wybierz **Enter** lub **E**, by w następnym odcinku uciekać przed szybszą ciemnością za podwójne punkty. Rekord obowiązuje do zamknięcia gry.
+
 ## Dźwięk i SSH
 
 Nagrania muzyczne, woda przystani, maszyny ciepłowni, kroki po różnych materiałach i sygnały postaci używają wspólnego silnika audio. W ustawieniach **1/2/3** zmienia poziom muzyki/efektów/otoczenia, **4** wybiera odblokowany strój. Źródła, licencje, modyfikacje i sumy kontrolne są w [credits](assets/audio/CREDITS.txt) i [manifeście](assets/audio/manifest.json).

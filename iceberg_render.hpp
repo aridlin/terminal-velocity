@@ -56,10 +56,13 @@
     if(view.notice_left>0&&!view.entry_notice)return view.notice;
     const auto &job=state_.parcel;
     if(job.at_lamp(player)) {
-      if(job.job==Dispatch::Job::Battery)return tr("E · Bateria na czas (4 s)","E · Take battery (4 s)");
-      if(job.job==Dispatch::Job::Glass)return tr("E · Szkło bez zrywu","E · Take glass (no dash)");
-      return tr("E · Paczka do ostemplowania","E · Take parcel for stamping");
+      const auto hint=job.job==Dispatch::Job::Battery?tr("E · Bateria (4 s)","E · Battery (4 s)"):
+        job.job==Dispatch::Job::Glass?tr("E · Szkło bez zrywu","E · Glass (no dash)"):
+        tr("E · Paczka do ostemplowania","E · Parcel for stamping");
+      return state_.blackout.enabled&&!state_.blackout.moving?
+        tr("Ruszaj, by zacząć · ","Move to start · ")+hint:hint;
     }
+    if(job.carrying&&state_.blackout.enabled&&!state_.blackout.moving)return tr("Ruszaj! Żetony cofają ciemność.","Move to start. Tokens push back the blackout.");
     if(job.carrying) {
       if(job.job==Dispatch::Job::Glass)return tr("Szkło · Bez zrywu do bramy","Glass · No dash until delivery");
       if(job.job==Dispatch::Job::Battery)
@@ -68,8 +71,6 @@
         return grid_.district==4?tr("Złap pnącze po stempel","Catch the vine to stamp"):tr("Złap wyciąg po stempel","Catch the tow to stamp");
       if(job.stamped)return tr("Stempel ✓ · Do bramy","Stamped · Reach the gate");
     }
-    if(state_.blackout.enabled&&!state_.blackout.moving)
-      return tr("Ruszaj! Zbierz oba żetony, by cofnąć ciemność.","Move to start. Both tokens push back the blackout.");
     if(grid_.on_tow(player.vine))return tr("Skok, by puścić uchwyt","Jump to leave the tow");
     if(player.vine>=0)return tr("Skok: puść pnącze","Jump: release vine");
     if(!view.prompt.empty())return view.prompt;
@@ -587,7 +588,7 @@
                 job.delivered?0x83f4d8:0xffc567);
     }
     if(iceberg::circuit_room(grid_.template_id)) {
-      for(int i=0;i<2;++i)
+      for(int i=0;i<int(state_.collected.size());++i)
         world_text(44.+(i-1)*scale_,grid_.goal.bottom()-7.,state_.collected[i]?"◆":"◇",
                    state_.collected[i]?0xffce70:0x9caab5);
     }
@@ -1238,7 +1239,7 @@
       if(v.selected==3&&record.complete)center(r+1,trial_record_lines(record,cols_).front(),Color::Gold);
       else if(v.selected==2)center(r+1,tr("Najdalsza wyprawa: ","Farthest expedition: ")+std::to_string(v.endless_best),Color::Gold);
     }
-    center(rows_-2,tr("W/S wybór  ENTER graj  B zagadki  E ucieczka  R nowa  L język  Q wyjdź","W/S choose  ENTER play  B puzzles  E escape  R new  L language  Q quit"),Color::Text);
+    center(rows_-2,tr("↑↓ wybór  ENTER graj  B zagadki  E ucieczka  X bez końca  L język  Q wyjdź","↑↓ choose  ENTER play  B puzzles  E escape  X endless  L language  Q quit"),Color::Text);
     if(v.notice_left>0)center(rows_-3,v.notice,Color::Gold);
     if(v.save_error)center(rows_-1,save_failure_hint(),Color::Hazard);
     if(v.confirm_new) {
@@ -1478,6 +1479,11 @@
       } else c.rgb=primary?0xe1e7e8:0xa8b9c3;
     }
   }
+  std::string circuit_title() const {
+    const auto &wave=state_.blackout;
+    if(wave.leg)return (wave.sprint?tr("SPRINT ×2 ","SPRINT ×2 "):tr("UCIECZKA ∞ ","ESCAPE ∞ "))+std::to_string(wave.leg);
+    return (wave.enabled?tr("UCIECZKA ","ESCAPE "):tr("ZAGADKA ","PUZZLE "))+std::to_string(grid_.district+1)+"/6";
+  }
   std::string room_hud_stats(int width=0) const {
     const auto &v=state_.adventure;
     std::string stats;
@@ -1487,7 +1493,10 @@
     };
     if(!grid_.sweets.empty())
       append(tr("Żetony ","Tokens ")+std::to_string(state_.sweets_count())+"/"+std::to_string(grid_.sweets.size()));
-    append(tr("Powroty ","Retries ")+std::to_string(state_.deaths));
+    if(state_.blackout.leg) {
+      append("♥ "+std::to_string(state_.blackout.lives));
+      append(std::to_string(state_.blackout.score)+tr(" pkt"," pts"));
+    } else append(tr("Powroty ","Retries ")+std::to_string(state_.deaths));
     if(v.tour_scene<0) {
       if(v.mode==iceberg::Mode::Endless)append(tr("Głębokość ","Depth ")+std::to_string(v.depth));
       else if(grid_.room_role==iceberg::RoomRole::Traverse)
@@ -1559,7 +1568,7 @@
     if(cols_<76||rows_<24){draw_iceberg_compact();return;}
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    std::string mode=iceberg::circuit_room(grid_.template_id)?(state_.blackout.enabled?tr("UCIECZKA ","ESCAPE "):tr("ZAGADKA ","PUZZLE "))+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
+    std::string mode=iceberg::circuit_room(grid_.template_id)?circuit_title():v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
     const auto stats=mode+"   "+room_hud_stats();
     const int margin=cols_>=90&&std::max(iceberg::cell_length(v.room_name),iceberg::cell_length(stats))<=cols_-14?12:2;
     if(margin==12)draw_district_sign();
@@ -1593,7 +1602,8 @@
       frame(8,5,cols_-10,9,d.stone);
       center(10,tr("CHWILA ODDECHU","A MOMENT TO BREATHE"),Color::Gold);
       center(12,tr("ENTER / P wznów   M menu","ENTER / P resume   M menu"));
-      if(state_.blackout.enabled)center(14,tr("R ponów odcinek","R retry this leg"),Color::Player);
+      if(state_.blackout.leg)center(14,tr("R ponów · −1 życie","R retry · −1 life"),Color::Player);
+      else if(state_.blackout.enabled)center(14,tr("R ponów odcinek","R retry this leg"),Color::Player);
       else if(v.tour_scene>=0) {
         center(14,tr("↑ poprzedni pokój   ↓ następny pokój","↑ previous room   ↓ next room"),Color::Player);
         center(15,tr("Przegląd nie zapisuje postępu.","Tour progress is never saved."));
@@ -1601,9 +1611,9 @@
     }
     if(state_.won&&!state_.paused&&!state_.journal&&!v.map&&!v.inspecting&&!v.dialogue.active()) {
       fill(rows_-3,0,cols_,2,Color::Default);
-      paint_text(rows_-3,2,v.branch_at_door?branch_door_hint():
+      paint_text(rows_-3,2,state_.blackout.leg?tr("ENTER dalej · E sprint za podwójne punkty","ENTER continue · E sprint for double points"):v.branch_at_door?branch_door_hint():
         tr("E / ENTER — przejdź przez drzwi","E / ENTER — go through the door"),d.accent,true);
-      paint_text(rows_-2,2,tr("R — wróć do lampy","R — return to the lamp"),d.light);
+      if(!state_.blackout.leg)paint_text(rows_-2,2,tr("R — wróć do lampy","R — return to the lamp"),d.light);
     }
     draw_iceberg_dialogue();
     if(v.inspecting)draw_iceberg_inspection();

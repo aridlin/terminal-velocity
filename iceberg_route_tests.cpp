@@ -525,6 +525,46 @@ void test_expedition_door_resume() {
   std::filesystem::remove_all(path);
 }
 
+#include "iceberg_circuit_pilot.hpp"
+void test_escape_run() {
+  iceberg::SessionOptions options;options.no_save=options.mute=true;
+  AdventureSession game(options,{});
+  game.profile.story=31;
+  game.tick({.dash_pressed=true},1./120);
+  require(game.escape.active&&game.state.blackout.lives==3,"X launches Endless Escape with three lives");
+  const auto first=game.escape.order;
+  int previous=-1;
+  unsigned visited=0;
+  for(int leg=0;leg<18;++leg) {
+    const auto district=game.grid.district;
+    const auto variant=game.escape.variant();
+    require(district!=previous&&game.state.blackout.leg==leg+1,"next leg changes district without ending the run");
+    previous=district;
+    visited|=1u<<(6*variant+district);
+    if(leg%2==0)game.tick({.interact=true},1./120);
+    for(int tick=0;tick<550&&!game.state.won;++tick)
+      game.tick(circuit_input(district,tick),1./120);
+    if(!game.state.won||game.state.deaths!=0)
+      throw std::runtime_error("escape leg "+std::to_string(leg)+" district "+std::to_string(district)+
+        " variant "+std::to_string(variant)+" tokens "+std::to_string(game.state.sweets_count())+" x="+std::to_string(game.state.player.x));
+    const auto before=game.escape.score;
+    const bool sprint=leg%2==0;
+    Controls next;next.interact=sprint;next.confirm=!sprint;
+    game.tick(next,1./120);
+    require(game.state.blackout.sprint==sprint&&game.escape.score==before+(sprint?150u:200u),
+            "deliveries pay extra and opting into a sprint doubles the following leg");
+  }
+  require(visited==0x3ffffu&&game.escape.active,"eighteen distinct room variants play through into a fourth circuit");
+  for(int life=3;life>0;--life) {
+    game.tick({.move=1},.05);
+    for(int n=0;n<40&&!game.state.menu&&game.escape.lives==life;++n)game.tick({},.05);
+  }
+  require(game.state.menu&&game.profile.story==31&&!game.escape.active&&game.escape_best==3150,
+          "three captures restore the original profile with a session score");
+  game.tick({.dash_pressed=true},1./120);
+  require(game.escape.active&&game.escape.order!=first&&game.escape.score==0&&game.escape.lives==3,
+          "another run shuffles a fresh route and resets lives");
+}
 void test_district_circuit(bool chase,bool jobs=false) {
   iceberg::SessionOptions options;options.no_save=options.mute=true;
   AdventureSession game(options,{});
@@ -561,20 +601,7 @@ void test_district_circuit(bool chase,bool jobs=false) {
     }
     bool touched=false;
     for(int tick=0;tick<540&&!game.state.won;++tick) {
-      Controls c;c.move=1;
-      auto jump=[&](int from,int to){
-        c.jump_pressed|=tick==from;
-        c.jump_held|=tick>=from&&tick<=to;
-      };
-      switch(district) {
-        case 0:c.fast_fall=tick==104;jump(135,220);c.dash_pressed=tick==185;break;
-        case 1:c.fast_fall=tick==128;jump(128,218);jump(280,368);break;
-        case 2:jump(135,250);jump(280,365);break;
-        case 3:c.fast_fall=tick==119;if(tick>=120&&tick<=154)c.move=0;
-               jump(228,326);c.dash_pressed=tick==278;break;
-        case 4:jump(77,142);jump(226,320);break;
-        case 5:jump(58,115);c.fast_fall=tick==266;jump(306,390);break;
-      }
+      auto c=circuit_input(district,tick);
       game.tick(c,1./120);
       const auto &p=game.state.player;
       touched|=district==0?p.slide_left>0.:district==1?p.support==0:
@@ -593,6 +620,7 @@ void test_district_circuit(bool chase,bool jobs=false) {
 }
 int main() {
   try {
+    test_escape_run();
     test_district_circuit(false);
     test_district_circuit(true);
     test_district_circuit(true,true);

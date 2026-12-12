@@ -6,7 +6,7 @@
     const auto &v=state_.adventure;
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    paint_text(0,1,iceberg::circuit_room(grid_.template_id)?(state_.blackout.enabled?tr("UCIECZKA ","ESCAPE "):tr("ZAGADKA ","PUZZLE "))+std::to_string(grid_.district+1)+"/6":v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):d.name.get(v.language),d.accent,true);
+    paint_text(0,1,iceberg::circuit_room(grid_.template_id)?circuit_title():v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):d.name.get(v.language),d.accent,true);
     int y=1;compact_paragraph(y,v.room_name,3,d.light);
     for(int x=0;x<cols_;++x)paint_text(3,x,"─",d.stone);
     if(y==2)paint_text(2,1,room_hud_stats(cols_-2),0xb3c3c8);
@@ -18,14 +18,14 @@
     fill(rows_-3,0,cols_,3,Color::Default);
     const bool at_exit=state_.won&&!state_.paused&&!state_.journal&&!v.map&&!v.inspecting&&!v.dialogue.active();
     const auto footing=fragile_footing_hint();
-    const auto footer=v.save_error?save_failure_hint():at_exit?tr("R — wróć do lampy","R — return to the lamp"):
+    const auto footer=v.save_error?save_failure_hint():at_exit?(state_.blackout.leg?tr("E sprint ×2","E sprint ×2"):tr("R — wróć do lampy","R — return to the lamp")):
       state_.player.ledge&&state_.player.ledge_climb_left<=0.?ledge_hint():
       !footing.empty()?footing:gameplay_hint();
     const auto lines=wrap(footer,cols_-4);
     const uint32_t warning_color=cell_color({" ",Color::Hazard});
     y=rows_-(lines.size()>2?3:2);
     if(y>rows_-3) {
-      if(at_exit)paint_text(rows_-3,2,v.branch_at_door?branch_door_hint():
+      if(at_exit)paint_text(rows_-3,2,state_.blackout.leg?tr("ENTER dalej","ENTER continue"):v.branch_at_door?branch_door_hint():
         tr("E / ENTER — przejdź dalej","E / ENTER — pass through"),d.accent);
       else paint_text(rows_-3,1,tr("E użyj · B obejrzyj · P pauza","E use · B inspect · P pause"),d.light);
     }
@@ -102,14 +102,15 @@
       }
       if(v.notice_left>0){y=notice_row;compact_paragraph(y,v.notice,rows_-3,d.accent);}
       paint_text(rows_-3,2,tr("↑↓ wybór · ENTER graj · B zagadki","↑↓ choose · ENTER play · B puzzles"),d.light);
-      paint_text(rows_-2,2,tr("E ucieczka · R nowa · L język","E escape · R new · L language"),d.light);return;
+      paint_text(rows_-2,2,tr("E ucieczka · X bez końca · L","E escape · X endless · L"),d.light);return;
     }
     if(state_.journal||v.map)draw_iceberg_journal();
     else if(state_.paused&&!v.dialogue.active()) {
       panel(tr("CHWILA ODDECHU","A MOMENT TO BREATHE"));
       y=6;
       if(v.save_error)compact_paragraph(y,save_failure_hint(),rows_-3,warning_color);
-      else if(v.tour_scene>=0&&!state_.blackout.enabled) {
+      else if(state_.blackout.leg)compact_paragraph(y,tr("R ponów · −1 życie","R retry · −1 life"),rows_-3,d.accent);
+      else if(v.tour_scene>=0) {
         compact_paragraph(y,v.room_name,rows_-3,d.light);
         ++y;
         compact_paragraph(y,tr("↑ poprzedni · ↓ następny","↑ previous · ↓ next"),rows_-3,d.accent);

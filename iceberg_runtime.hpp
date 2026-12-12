@@ -14,6 +14,9 @@ public:
   bool circuit_active=false, chase=false;
   bool earned_dash=false;
   unsigned deliveries=0;
+  iceworld::EscapeRun escape;
+  uint32_t escape_serial=0;
+  unsigned escape_best=0;
   EngineGrid grid;
   GameState state;
   FixedStepper stepper;
@@ -421,7 +424,7 @@ public:
         grid.switch_flags|=iceberg::BasementCircuitCut;
       }
     } else if(iceberg::circuit_room(stop.room)) {
-      grid=iceworld::build_circuit(district);
+      grid=iceworld::build_circuit(district,escape.active?escape.variant():0);
     } else {
       grid=stop.room==iceberg::CrownSentinel?iceworld::build_crown_sentinel():verified_room(stop.room,run_seed,district);
       apply_expedition_mechanics(grid);
@@ -439,6 +442,12 @@ public:
     }
     state=new_state(grid);state.ssh=options.remote;state.deaths=retries;stepper={};
     state.blackout.enabled=chase;
+    if(escape.active) {
+      state.blackout.leg=escape.cleared+1;
+      state.blackout.lives=escape.lives;
+      state.blackout.score=escape.score;
+      state.blackout.sprint=escape.sprint;
+    }
     if(iceberg::circuit_room(grid.template_id)) {
       state.parcel.job=Dispatch::offer(district);
       state.parcel.reserve=earned_dash;
@@ -461,18 +470,33 @@ public:
     profile.effects_volume=effects;profile.ambience_volume=ambience;profile.pause_on_focus_loss=focus_pause;profile.smooth_camera=smooth_camera;
     load_tour_scene(index);
   }
-  void start_circuit(bool pursuit=false) {
+  void start_circuit(bool pursuit=false,bool endless=false) {
     if(profile_action_busy){start_tour(int(iceberg::CircuitStart));return;}
     chase=pursuit;
     earned_dash=false;deliveries=0;
-    start_tour(int(iceberg::CircuitStart));
-    circuit_active=tour_scene==int(iceberg::CircuitStart);
+    escape={};
+    if(endless) {
+      escape.active=true;
+      escape.rng.value=iceberg::mix(options.seed+escape_serial++);
+      escape.first_variant=escape.rng.below(3);
+      escape.shuffle();
+    }
+    start_tour(int(iceberg::CircuitStart)+escape.district());
+    circuit_active=true;
+  }
+  void lose_leg(int deaths) {
+    if(escape.active&&--escape.lives==0) {
+      const auto score=escape.score;
+      end_tour();
+      notice(t("Wynik ","Score ")+std::to_string(score)+t(" · Rekord sesji "," · Session best ")+std::to_string(escape_best),10);
+    } else load_tour_scene(tour_scene,deaths+1);
+    audio.play(AudioCue::Death);
   }
   void end_tour() {
     const int last_scene=tour_scene;
     profile=std::move(*before_tour);before_tour.reset();tour_scene=-1;
     reset_profile_menu();
-    earned_dash=false;
+    earned_dash=false;escape.active=false;
     if(circuit_active){circuit_active=chase=false;return;}
     state.adventure.tour_picker=true;state.adventure.picker_choice=last_scene;
   }
@@ -1806,6 +1830,7 @@ public:
       }
       return;
     }
+    if(c.dash_pressed){start_circuit(true,true);return;}
     if(c.inspect||c.interact){start_circuit(c.interact);return;}
     int old_selected=v.selected;
     if(c.map && (v.selected==2||v.selected==3))run_district=(run_district+1)%(expedition_unlocked()+1);
@@ -2051,8 +2076,7 @@ public:
     c.restart=c.restart||c.new_run;
     const bool retrying=c.restart||stepper.pending.restart;
     if(tour_scene>=0&&retrying) {
-      load_tour_scene(tour_scene,state.deaths+1);
-      audio.play(AudioCue::Death);
+      lose_leg(state.deaths);
       return;
     }
     auto &parcel=state.parcel;
@@ -2085,7 +2109,13 @@ public:
         if(room_revision!=previous_room||v.dialogue.active()||v.inspecting||state.menu){sync_view();return;}
       }
       if(state.won&&(c.confirm||c.interact||(first_exit&&c.move>0&&v.door_open>=1.))) {
-        advance_room();
+        if(escape.active) {
+          earned_dash=state.parcel.delivered;
+          escape.clear(earned_dash,c.interact);
+          escape_best=std::max(escape_best,escape.score);
+          load_tour_scene(int(iceberg::CircuitStart)+escape.district());
+          audio.play(AudioCue::Door);
+        } else advance_room();
         sync_view();return;
       }
     }
@@ -2106,12 +2136,11 @@ public:
         bridge.amount=std::min(1.,bridge.amount+dt/1.15);
     stepper.advance(state,grid,c,dt);
     if(state.blackout.enabled&&!state.won) {
-      state.blackout.advance(state.elapsed-old_elapsed,10.5+.24*district,state.sweets_count()-old_pickups);
+      state.blackout.advance(state.elapsed-old_elapsed,escape.active?escape.speed():10.5+.24*district,state.sweets_count()-old_pickups);
       if(state.deaths!=old_deaths||state.player.x<=state.blackout.front) {
         const bool caught=state.deaths==old_deaths;
-        load_tour_scene(tour_scene,old_deaths+1);
-        if(caught)notice(t("Zgasło światło. Żetony cofają ciemność.","Caught. Tokens push back the blackout."),3);
-        audio.play(AudioCue::Death);
+        lose_leg(old_deaths);
+        if(caught&&!state.menu)notice(t("Zgasło światło. Żetony cofają ciemność.","Caught. Tokens push back the blackout."),3);
         return;
       }
     }
@@ -2120,12 +2149,11 @@ public:
         parcel.charge+=.4*(state.sweets_count()-old_pickups)-(state.elapsed-old_elapsed);
       if(before.vine>=0||state.player.vine>=0)parcel.stamped=true;
       if(parcel.charge<=0.||state.deaths!=old_deaths) {
-        load_tour_scene(tour_scene,old_deaths+1);
-        notice(t("Przesyłka wróciła do lampy.","Parcel returned to the lamp."),2);
-        audio.play(AudioCue::Death);
+        lose_leg(old_deaths);
+        if(!state.menu)notice(t("Przesyłka wróciła do lampy.","Parcel returned to the lamp."),2);
         return;
       }
-      if(state.sweets_count()==2&&state.player.x>=41.&&
+      if(state.sweets_count()==int(grid.sweets.size())&&state.player.x>=41.&&
          (parcel.job!=Dispatch::Job::Stamp||parcel.stamped)) {
         parcel.carrying=false;parcel.delivered=true;
         grid.switch_flags&=~Dispatch::GlassLock;

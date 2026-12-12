@@ -368,6 +368,9 @@ struct CrownEncounter {
 
 struct Blackout {
   bool enabled=false, moving=false;
+  int leg=0,lives=0;
+  unsigned score=0;
+  bool sprint=false;
   double front=-3., relief=0.;
   float intensity(double courier) const {
     if(!moving)return .12f;
@@ -387,7 +390,7 @@ struct Dispatch {
   Job job=Job::None;
   bool carrying=false, stamped=false, delivered=false, reserve=false;
   double charge=4.;
-  static constexpr uint64_t GlassLock=4;
+  static constexpr uint64_t GlassLock=8;
   static Job offer(int district) {
     if(district==0||district==3)return Job::Battery;
     return district<3?Job::Glass:Job::Stamp;
