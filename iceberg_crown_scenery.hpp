@@ -150,7 +150,10 @@
       "       ╱╲","      ╱  ╲","     ╱ ╳  ╲","    ╱──┬───╲","       ║","      ╱║╲","     ╱ ║ ╲","    ╱──╫──╲","   ╱   ║   ╲","  ╱────╨────╲"},d.shadow);};
     if(grid_.room_role==iceberg::RoomRole::Settlement) {
       mast(35,31);mast(92,26);
-      world_art(4,43,{" ╱─────────────────────╲","╱_______________________╲","│ ╭─────╮   ╭────────╮ │","│ │  ░  │   │  ░  ░  │ │","│ ╰─────╯   ╰────────╯ │","│     ╭──────╮         │","╰─────┤      ├─────────╯"},d.stone);
+      const double sill=51-7*aspect_*scale_;
+      back_facade(4,51,24,6,0x1a283c);
+      world_art(4,sill,{" ╱─────────────────────╲","╱_______________________╲","│ ╭─────╮   ╭────────╮ │","│ │  ░  │   │  ░  ░  │ │","│ ╰─────╯   ╰────────╯ │","│     ╭──────╮         │","╰─────┤      ├─────────╯"},d.stone);
+      for(int col:{5,15,18})world_art(4+col*scale_,sill+3*aspect_*scale_,{"▥"},0xf0b875);
       world_art(116,38,{"╭─────────────────────╮",tr("│  GÓRNA ŚLUZA  →     │","│  UPPER AIRLOCK →    │"),"╰──────────┬──────────╯","           ║"},d.light);
     } else {
       for(size_t i=0;i<grid_.route_points.size();++i) {
@@ -183,9 +186,7 @@
       if(platform.fragile)continue;
       const auto deck=platform.at(state_.elapsed);
       if(platform.service_lift)draw_crown_service_lift(platform,deck);
-      else if(grid_.room_role==iceberg::RoomRole::Traverse&&state_.adventure.mode!=iceberg::Mode::Campaign)
-        draw_crown_cradle(platform,deck);
-      else world_art(deck.x,deck.y+.7,{"╲──────┬──────╱"," ╲─────┴─────╱","      ╱╲"},d.stone);
+      else draw_crown_cradle(platform,deck);
     }
     draw_crown_wind();
     for(const auto &ice:grid_.ice_strips) {

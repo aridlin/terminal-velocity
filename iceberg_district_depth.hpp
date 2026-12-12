@@ -92,9 +92,118 @@
     return c;
   }
 
+  Backdrop archive_stacks(int far,int near,int height,double clock) const {
+    // Tall glazed bays light the stacks. Aisles and lamps repeat on the
+    // building's grid, not the camera's. Book spines stay below prop contrast.
+    const int bay=(far+10)%38,arch=std::abs(bay-18);
+    const int top=20-std::max(0,arch-4)/2;
+    Backdrop c{" ",0x344c61,0x101a2b};
+    if(arch<=12&&height<=top&&height>=2) {
+      const int glow=std::max(0,12-arch);
+      c.wall=blend_light(0x1b2b40,0x3c5a70,glow/12.);
+      if(height==top)c.glyph=arch<6?"─":bay<18?"╱":"╲";
+      else if(bay%6==0||height%5==0)c={bay%6==0?"│":"─",0x18283c,c.wall};
+    }
+    const int case_no=near/33,col=near%33;
+    const int depth=14+(case_no%3)*2-height;
+    if(col<19&&depth>=0) {
+      c={" ",0x34415a,0x132035};
+      if(col==0||col==18||col==9)c={"║",0x3e4655,0x1e2938};
+      else if(depth%4==0)c={"━",0x445066,0x213148};
+      else if(depth%4>=2) {
+        const int file=col*17+case_no*7+depth/4;
+        constexpr uint32_t spines[]={0x283e51,0x35465b,0x424357,0x3b414a,0x504550};
+        if(file%7!=4)c={depth%4==2?"▄":"█",spines[file%5],c.wall};
+      }
+    }
+    const int lamp=std::abs(col-25);
+    if(lamp==0&&height>11)c={"│",0x546074,c.wall};
+    if(height==11&&lamp<3)c={lamp==2?(col<25?"╱":"╲"):"▄",0x997e5a,c.wall};
+    if(height==10&&lamp<=1)c={"▀",0xf3cb82,0x62503d};
+    if(height<10&&height>=-3&&lamp<=(12-height)*.73) {
+      double light=(10.+height)*.023*std::min(1.,(height+4.)/6.);
+      c.wall=blend_light(c.wall,0x8c704a,light);
+      if((far*17+height*7+int(clock*1.5))%103==0)c={"·",0xac9162,c.wall};
+    }
+    return c;
+  }
+
+  Backdrop glasshouse(int far,int near,int height,double clock) const {
+    // Filtered light, canopy and trunks occupy three depths. The tall stalks
+    // overlap the glass ribs without imitating climbable foreground vines.
+    const int rib=far%36,span=std::abs(rib-18);
+    const int roof=20-std::max(0,span-5)/2;
+    Backdrop c{" ",0x2a5147,0x102223};
+    if(height<=roof) {
+      const double beam=clamp(1.-std::abs(rib-12+height/3)/12.,0.,1.);
+      c.wall=blend_light(0x183834,0x506447,beam*.76);
+      if(height==roof)c.glyph=span<=5?"─":rib<18?"╱":"╲";
+      else if(rib%9==0||height==12)c.glyph=rib%9?"─":"│";
+    }
+    const int stem=near/29,dx=near%29-14;
+    const int crown=9+stem*5%7,dy=crown-height;
+    if(dy>=0&&std::abs(dx+(dy/6)%3-1)<2) {
+      c={"│",0x27483a,0x152d2d};
+      if(dy%5==0)c.glyph="╫";
+    }
+    for(int branch:{-1,1}) {
+      const int side=dx*branch;
+      const int tier=dy+(branch==1?1:0);
+      if(tier<0||side<0||side>12)continue;
+      int part=tier%7;
+      int reach=12-std::abs(part-2)*3;
+      if(part<=3&&side<reach) {
+        c.wall=branch>0?0x18352c:0x1e3c31;
+        c.ink=part==0?0x517041:0x375c3b;
+        c.glyph=side==reach-1?(branch<0?"◢":"◣"):side%4==0?"╱":part==0?"▄":" ";
+      }
+      if(part==4&&side>=4&&side<8&&stem%3!=2)
+        c={side%2?"●":"·",side%2?0xa56543u:0x72954cu,c.wall};
+    }
+    if(height<2) {
+      c.wall=0x102624;
+      if((near*3+height*5+54)%7==0)c={"╱",0x244433,c.wall};
+    }
+    if((near*37+height*13+1497)%193==0&&std::sin(clock*1.6+near)>.15)
+      c={"·",0xcccc80,c.wall};
+    return c;
+  }
+
+  Backdrop crown_sky(int far,int near,int height,double clock) const {
+    // The highest district opens onto distant glacial ridges and moving bands
+    // of polar light. Neither the peaks nor the snow use the bright ledge ink.
+    const auto night=blend_light(0x0d152b,0x425878,clamp((22.-height)/16.,0.,1.));
+    Backdrop c{" ",0x728299,night};
+    const int crest=15+int(2.6*std::sin(.064*far+clock*.12)+1.2*std::cos(.14*far));
+    const int halo=height-crest;
+    if(halo>=0&&halo<7) {
+      double opacity=(7.-halo)/7.*(.32+.20*std::sin(far*.27+clock*.21));
+      c.wall=blend_light(night,0x49b6a6,opacity);
+      if(halo==0)c={"▀",blend_light(c.wall,0x72cfbc,.30),night};
+    } else if((far*31+height*91+419)%183==0)c={"·",0x95b5ce,night};
+    const int u=(far+13)%55;
+    const int summit=(far+13)/55;
+    int peak=13-(summit*3%5)-std::abs(u-27)/2;
+    if(u>33&&u<50)peak=std::max(peak,8-std::abs(42-u)/2);
+    if(height<=peak) {
+      c.wall=u<27?0x304462:0x283650;
+      c.ink=u<27?0x71879e:0x526581;
+      if(height>=peak-2)c.glyph=height==peak?(u<27?"╱":"╲"):"▀";
+    }
+    const int v=(near+7)%71;
+    int ridge=8-std::abs(v-36)/3-((near+7)/71*3)%4;
+    if(height<=ridge) {
+      c.wall=v<36?0x1d2c44:0x172039;
+      c.ink=v<36?0x415978:0x354563;
+      if(height==ridge)c.glyph="▀";
+      else if((v+height*2+71)%16==0)c.glyph="╱";
+    }
+    return c;
+  }
+
   void draw_district_depth() {
     const int district=grid_.district;
-    if(district<1||district>2||grid_.room_role==iceberg::RoomRole::Secret)return;
+    if(district<1||district>5||grid_.room_role==iceberg::RoomRole::Secret)return;
     const double row=aspect_*scale_;
     const double clock=state_.adventure.presentation_time;
     const int far=int(std::floor(state_.camera_x*.24/scale_));
@@ -105,10 +214,27 @@
       if(!scenery_space(x,y))continue;
       auto &cell=buffer_[y][x];
       const int height=horizon-y;
-      auto c=district==1?heating_works(far+x,near+x,height,clock):
-                         windowsill(far+x,near+x,height,clock);
+      Backdrop c;
+      switch(district) {
+        case 1:c=heating_works(far+x,near+x,height,clock);break;
+        case 2:c=windowsill(far+x,near+x,height,clock);break;
+        case 3:c=archive_stacks(far+x,near+x,height,clock);break;
+        case 4:c=glasshouse(far+x,near+x,height,clock);break;
+        case 5:c=crown_sky(far+x,near+x,height,clock);break;
+      }
       if(cell.background!=iceberg_base_background())
         c.wall=blend_light(c.wall,cell.background,.52);
       cell={c.glyph,Color::Decor,false,false,0,c.ink,c.wall};
+    }
+    if(district==5) {
+      // Wind carries flakes along a continuous world-space path. Freezing
+      // the presentation clock also freezes the snow.
+      for(int flake=0;flake<cols_/2;++flake) {
+        const double age=clock*(1.+(flake%4)*.22);
+        int x=int(std::floor(std::fmod(flake*43.+age*3.1+cols_-(near%cols_),cols_)));
+        int y=4+int(std::floor(std::fmod(flake*17.+age*1.6+play_rows_+(horizon%play_rows_),play_rows_)));
+        if(scenery_space(x,y)&&buffer_[y][x].glyph==" ")
+          structure_cell(x,y,flake%3?"·":"⠂",flake%3?0x7087a8:0x9eaec3);
+      }
     }
   }

@@ -190,3 +190,13 @@
       }
     }
   }
+
+  void back_facade(double x,double feet,int width,int height,uint32_t color) {
+    auto [left,bottom]=screen(x,feet);
+    for(int y=std::max(4,bottom-height);y<std::min(rows_-3,bottom);++y)
+      for(int col=std::max(0,left);col<std::min(cols_,left+width);++col) {
+        auto &cell=buffer_[y][col];
+        if(cell.color==Color::Decor||cell.color==Color::Default)
+          cell={" ",Color::Decor,false,false,0,0,color};
+      }
+  }

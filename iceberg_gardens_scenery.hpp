@@ -44,6 +44,9 @@
       rim+="━";
       veins+=i==middle?"╿":i%4==2?(i<middle?"╲":"╱"):"▒";
     }
+    const auto [start,deck]=screen(leaf.x,leaf.y);
+    for(int col=1;col<cells-1;++col)
+      structure_cell(start+col,deck+1," ",0x598962,0x3b5f42);
     world_text(leaf.x,leaf.y,rim+"╴",0xb6d778);
     world_art(leaf.x,leaf.y+row,{veins+"╱"},0x638b55);
     const int inset=std::max(1,cells/6);
@@ -323,8 +326,16 @@
       "  ╱   │   │     │     │   │   ╲"," ╱────┼───┼─────┼─────┼───┼────╲",
       "│     │   │     │     │   │     │","│     │   │     │     │   │     │",
       "├─────┼───┼─────┼─────┼───┼─────┤","│     │   │     │     │   │     │",
-      "│     │   │     │     │   │     │","╰─────┴───┴─────┴─────┴───┴─────╯"},d.shadow);};
-    auto bed=[&](double x,double y){world_art(x,y,{
+      "│     │   │     │     │   │     │","╰─────┴───┴─────┴─────┴───┴─────╯"},0x426257);};
+    auto bed=[&](double x,double y){
+      const double row=aspect_*scale_;
+      back_facade(x,y+6*row,25,3,0x1e3731);
+      for(int post:{3,21})for(int depth=6;depth<18;++depth) {
+        const double ax=x+post*scale_,ay=y+depth*row;
+        if(grid_.solid_at(int(ax),int(ay)))break;
+        world_art(ax,ay,{depth%5?"║":"╪"},0x517065);
+      }
+      world_art(x,y,{
       "    ╭╮     ╭─╮      ╭╮","  ╭─╯╰╮  ╭─╯ ╰╮  ╭─╯╰╮","   ╲│╱     ╲│╱     ╲│╱",
       "╭───┴───────┴───────┴───╮","│ ░░░░░░░░░░░░░░░░░░░░░ │","╰──┬─────────────────┬──╯"},d.stone);};
     auto wheel=[&](double x,double y){
@@ -334,6 +345,8 @@
     if(grid_.room_role==iceberg::RoomRole::Settlement) {
       greenhouse(3,29);greenhouse(70,13);greenhouse(110,27);
       bed(9,43);bed(29,33);bed(73,27);bed(116,33);
+      for(double x:{10.6,13.8,17.4})
+        world_art(x,43+aspect_*scale_,{"●"},0xd88353);
       world_art(49,30,{"    ╭──────╮","╭───┤ ░░░░ ├───╮","│   │ ░░░░ │   │","│   ╰──┬───╯   │","│      ║       │","╰══════╩═══════╯"},d.stone);
       world_art(96,39,{"╭────────────────────╮",tr("│  ZAMYKAĆ ZA SOBĄ   │","│ CLOSE BEHIND YOU   │"),"╰─────────┬──────────╯","          │"},d.light);
     } else if(grid_.template_id==53) {
@@ -343,7 +356,7 @@
         if((grid_.template_id==50||grid_.template_id==57)&&std::any_of(grid_.platforms.begin(),grid_.platforms.end(),[&](const MovingPlatform &p){
           return p.base.y==y&&p.base.x<=x&&x<p.base.right();
         }))continue;
-        if(i%3==0)greenhouse(x-8,y-16);
+        if(i%3==0)greenhouse(x-8,y-11*aspect_*scale_);
         if(i%3==1)bed(x-5,y+2);
         if(i%3==2)world_art(x,y+2,{"╲       ╱"," ╲ ╭─╮ ╱","  ╲│ │╱","   │ │","  ╱│ │╲"," ╱ ╰─╯ ╲"},d.shadow);
       }

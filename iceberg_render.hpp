@@ -234,7 +234,7 @@
     if(grid_.room_role==iceberg::RoomRole::Settlement&&grid_.district==1) {
       draw_scenery_pipe({{0,37.6},{21,37.6},{21,33.6},{40.2,33.6},{40.2,40}},0x626c73);
       draw_scenery_pipe({{48,43},{48,32},{65,32},{65,36},{94,36},{94,49}},0x606970);
-      quay_facade(3+3*scale_,42+12*aspect_*scale_,32,12,0x362627);
+      back_facade(3+3*scale_,42+12*aspect_*scale_,32,12,0x362627);
       world_art(3,42,{"   ┌──────────────────────────────┐","   │     CIEPŁOWNIA ŁAZARZ        │","   ├──────────────────────────────┤","   │ ▤▤▤▤  ▤▤▤▤  ▤▤▤▤  ▤▤▤▤       │","   │                              │","   │  ╭───────────────╮   ╭────╮  │","   │  │   ◴     ◷     │   │ ░░ │  │","   │  │ ──╪─────╪──   │   │ ░░ │  │","   │  ╰───────────────╯   ╰────╯  │","   │                 ╭──────╮     │","   │   ▣▣▣           │      │     │","   └─────────────────┴──────┴─────┘"},0x9b775c);
       world_art(3+8*scale_,42+3*aspect_*scale_,{"▤▤▤▤  ▤▤▤▤  ▤▤▤▤  ▤▤▤▤"},0xd79c61);
       world_art(38,36,{"      ╭──────────────────╮","══════╡ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ ╞══════","      │  ╭──────╮        │","      │  │  ◉   │        │","      │  ╰──────╯        │","      ╰──┬─────────┬─────╯","         ║         ║","         ║         ║","         ║         ║"},d.stone);
@@ -372,7 +372,7 @@
     draw_district_depth();
     draw_walkway_supports();
     if(grid_.district==1)for(const auto &vent:grid_.pulses)draw_vent_feed(vent);
-    draw_harbor_channel();
+    draw_ferry_channel();
     draw_landing_dust();
     draw_iceberg_landmarks();
     draw_expedition_infrastructure();
@@ -454,7 +454,7 @@
         draw_estate_tram(platform,r);
         continue;
       }
-      draw_deck_rigging(platform,r);
+      if(grid_.district!=5)draw_deck_rigging(platform,r);
       std::string line;
       int n=std::max(2,int(r.w/scale_));
       for(int i=0;i<n;++i)line+=(i==0?"╞":i==n-1?"╡":"═");

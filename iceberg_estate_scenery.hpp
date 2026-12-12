@@ -87,8 +87,8 @@
   void draw_estate_landmarks() {
     const auto &d=iceberg::Districts[2];
     if(grid_.room_role==iceberg::RoomRole::Settlement) {
-      quay_facade(2,33+11*aspect_*scale_,36,9,0x302339);
-      quay_facade(2+4*scale_,33+2*aspect_*scale_,28,2,0x493244);
+      back_facade(2,33+11*aspect_*scale_,36,9,0x302339);
+      back_facade(2+4*scale_,33+2*aspect_*scale_,28,2,0x493244);
       world_art(2,33,{"    ╭──────────────────────────╮","    │   OSIEDLE  P A R A P E T │","╭───┴──────────────────────────┴───╮","│  ╭───╮   ╭───╮   ╭───╮   ╭───╮   │","│  │ ░ │   │ ░ │   │ ░ │   │ ░ │   │","│  ╰───╯   ╰───╯   ╰───╯   ╰───╯   │","├──────────────────────────────────┤","│  ╭──────╮    ╭──────────────╮    │","│  │  02  │    │ ▯  ▯  ▯  ▯  │     │","│  ╰──────╯    ╰──────────────╯    │","╰──┬──────────────────────────┬────╯","   ║                          ║"},0xa7829e);
       for(int i=0;i<4;++i)
         world_art(2+(5+8*i)*scale_,33+4*aspect_*scale_,{"▐▌"},i%3==0?0xe7ac70:0x785972);
@@ -108,7 +108,7 @@
       if(!grid_.masonry_at(int(x),int(y)))continue;
       if(i%2==0) {
         const double cornice=y-14*aspect_*scale_;
-        quay_facade(x-5+3*scale_,y,27,13,0x231e31);
+        back_facade(x-5+3*scale_,y,27,13,0x231e31);
         world_art(x-5,cornice,{
           "        ╱╲             ╱╲",
           "   ╭───╱──╲───────────╱──╲───╮",

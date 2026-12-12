@@ -65,16 +65,6 @@
     }
   }
 
-  void quay_facade(double x,double feet,int width,int height,uint32_t color) {
-    auto [left,bottom]=screen(x,feet);
-    for(int y=std::max(4,bottom-height);y<std::min(rows_-3,bottom);++y)
-      for(int col=std::max(0,left);col<std::min(cols_,left+width);++col) {
-        auto &cell=buffer_[y][col];
-        if(cell.color==Color::Decor||cell.color==Color::Default)
-          cell={" ",Color::Decor,false,false,0,0,color};
-      }
-  }
-
   void draw_post_office() {
     auto [left,feet]=screen(3,48);
     const int top=feet-9;
@@ -114,8 +104,9 @@
     }
   }
 
-  void draw_harbor_channel() {
-    if(grid_.district!=0||grid_.water_basins.empty())return;
+  void draw_ferry_channel() {
+    const bool garden=grid_.template_id==50;
+    if((grid_.district!=0&&!garden)||grid_.water_basins.empty())return;
     const double row=aspect_*scale_;
     const double time=state_.adventure.presentation_time;
     for(size_t i=0;i<grid_.water_basins.size();++i) {
@@ -140,7 +131,8 @@
           const bool gold=(u+ripple+48)%33<3;
           const bool glint=(u+int(time*3)+depth*7+90)%23<3;
           if((depth<0||x<left||x>=right)&&scenery_space(x,y)) {
-            const uint32_t bg=blend_light(0x102c3b,0x214659,clamp((depth+4.)/4.,0.,1.));
+            const uint32_t bg=blend_light(garden?0x15312d:0x102c3b,
+                                         garden?0x1d4947:0x214659,clamp((depth+4.)/4.,0.,1.));
             const char *wave=gold?"╴":glint?"∼":depth==-4?"─":" ";
             const int extent=std::min(x-reach_left,reach_right-1-x);
             const double fade=clamp(extent/14.,0.,1.);
@@ -154,6 +146,19 @@
       }
       for(int side:{-1,1}) {
         int post=side<0?left-1:right;
+        if(garden) {
+          // Reeds line the irrigation terraces. Their roots descend through
+          // the bank rather than through the passing leaf.
+          for(int clump=0;clump<4;++clump) {
+            int stem=post+side*(clump*2+2);
+            int length=4+(clump*5+int(i))%4;
+            int sway=int(std::round(std::sin(time*.8+clump)*.67));
+            for(int j=0;j<length;++j)structure_cell(stem,line-j,"│",0x597346);
+            structure_cell(stem+sway,line-length,sway>0?"╱":sway<0?"╲":"╷",0xb5995d);
+            structure_cell(stem+side,line-3,side<0?"╲":"╱",0x759553);
+          }
+          continue;
+        }
         // Tie each cap to its quay wall. Dark rubber fenders face the boat.
         for(int y=std::max(4,line-10);y<rows_-3;++y) {
           if(y<line-5&& !grid_.solid_at(int(side<0?water.x-1:water.right()),
