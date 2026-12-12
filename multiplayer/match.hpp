@@ -81,13 +81,41 @@ struct Match {
       if(exit_wait>=.6){exit_wait=0;room_clock=0;for(int i=0;i<2;++i)++progress[i];
         if(progress[0]>=Rooms){finish={clock,clock};ended=true;}else{load(0);load(1);}}
     } else exit_wait=0;
-    for(int i=0;i<2;++i) {
-      auto &p=*players[i];p.state.ghosts.clear();
-      if(same_room()&&finish[1-i]<0) {
-        ghosts::Ghost g;g.state.id=unsigned(2-i);g.x=players[1-i]->state.player.x;g.y=players[1-i]->state.player.y;g.state.flags=2;
-        p.state.ghosts.push_back(g);
+  }
+  const GameState *partner(int i)const {
+    return connected[1-i]&&same_room()&&finish[1-i]<0 ? &players[1-i]->state : nullptr;
+  }
+  void header(CellFrame &frame,int slot,const std::string &code)const {
+    const int cols=int(frame.front().size());
+    const bool en=players[slot]->profile.language==iceberg::Language::English;
+    constexpr uint32_t amber=0xffce81,cyan=0x70dae3;
+    for(int y=0;y<3;++y)for(auto &cell:frame[y])
+      cell={" ",Color::Text,false,false,0,0,y==0?0x192f41u:0x101923u};
+    auto label=[&](int row,int x,const std::string &text,uint32_t ink){
+      for(size_t n=0;n<text.size()&&x<cols-1;++x) {
+        const unsigned char b=text[n];
+        const size_t length=b<128?1:b<224?2:b<240?3:4;
+        auto &cell=frame[row][x];
+        cell.glyph=text.substr(n,length);cell.rgb=ink;cell.bold=row!=2;n+=length;
+      }
+    };
+    label(0,1,(cols>=40?(en?"ROOM ":"POKÓJ "):"#")+code,0xf1ede3);
+    // Keep the local courier on the left in both views. One stop per room.
+    for(int lane=0;lane<2;++lane) {
+      const int i=lane?1-slot:slot,x=cols-24+lane*12;
+      const uint32_t ink=!connected[i]?0x77919e:lane?cyan:amber;
+      label(0,x,"P"+std::to_string(i+1),ink);
+      for(int n=0;n<Rooms;++n) {
+        auto &pip=frame[0][x+3+n];
+        pip.glyph=n<progress[i]?"▪":n==progress[i]?"◆":"·";
+        pip.rgb=n<=progress[i]?ink:0x829eae;
       }
     }
+    label(1,1,status(slot),amber);
+    if(ended)label(2,1,"M  Menu",0xc8dbe2);
+    else if(started)label(2,1,en?"P  Pause    M  Leave":"P  Pauza    M  Wyjdź",0xc8dbe2);
+    else label(2,1,mode==Mode::Coop?(en?"CO-OP  ·  Exit together":"WSPÓŁPRACA  ·  Wyjdźcie razem"):
+      (en?"RACE  ·  First to finish wins":"WYŚCIG  ·  Kto pierwszy na mecie"),cyan);
   }
   static std::string format_time(double seconds){std::ostringstream out;out<<std::fixed<<std::setprecision(2)<<seconds;return out.str();}
   std::string status(int i)const {
@@ -98,7 +126,7 @@ struct Match {
     if(!started)return ready[0]&&ready[1]?"Start: "+std::to_string(int(std::ceil(countdown))):ready[i]?t("Gotowy — czekasz na partnera","Ready — waiting for partner"):t("ENTER/E: gotowy","ENTER/E: ready");
     if(ended)return mode==Mode::Coop?t("WSPÓLNA DOSTAWA","DELIVERED TOGETHER"):finish[0]==finish[1]?t("REMIS","DRAW"):(finish[i]<finish[1-i]?t("WYGRANA","YOU WIN"):t("KONIEC WYŚCIGU","RACE FINISHED"));
     if(finish[i]>=0)return t("Twój czas: ","Your time: ")+format_time(finish[i])+"s";
-    if(mode==Mode::Coop&&players[i]->state.won)return t("Poczekaj przy wyjściu na partnera","Wait at the exit for your partner");
+    if(mode==Mode::Coop&&players[i]->state.won)return t("Czekaj na partnera przy wyjściu","Wait for partner at exit");
     return (mode==Mode::Race?t("WYŚCIG","RACE"):t("WSPÓŁPRACA","CO-OP"))+"  "+std::to_string(std::min(Rooms,progress[i]+1))+"/8  "+format_time(clock)+"s";
   }
 };

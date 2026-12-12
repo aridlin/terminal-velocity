@@ -12,7 +12,9 @@ int main(){
   check(m->started);check(m->clock<.1);
   c[0]={.journal=true};c[1]={.journal=true};m->step(c);
   check(!m->players[0]->state.journal&&!m->players[1]->state.journal);
-  m->connected[1]=false;const auto before=m->clock;m->step({});check(m->clock==before);m->connected[1]=true;
+  m->connected[1]=false;const auto before=m->clock;m->step({});check(m->clock==before);
+  check(!m->partner(0)&&m->players[0]->state.ghosts.empty());
+  m->connected[1]=true;check(m->partner(0)==&m->players[1]->state);
  }
  {
   auto &self=*coop.players[0];
@@ -44,6 +46,17 @@ int main(){
  coop.players[0]->grid.switch_flags=1;coop.step({});check(coop.players[1]->grid.switch_flags&1);
  coop.players[0]->state.won=true;coop.step({});check(coop.progress[0]==0&&coop.progress[1]==0);
  race.players[0]->state.won=true;race.step({});check(race.progress[0]==1&&race.progress[1]==0);
+ check(!race.partner(0)&&!race.partner(1));
+ for(int width:{34,40,76,160})for(int slot:{0,1}){
+  CellFrame frame(3,std::vector<Cell>(width));
+  race.players[slot]->profile.language=slot?iceberg::Language::Polish:iceberg::Language::English;
+  race.header(frame,slot,"123456");
+  std::string line;for(auto &cell:frame[0])line+=cell.glyph;
+  check(line.find("123456")!=std::string::npos);
+  check(line.find("P1 ▪◆")!=std::string::npos&&line.find("P2 ◆")!=std::string::npos);
+  check(frame[0][width-24].rgb==0xffce81&&frame[0][width-12].rgb==0x70dae3);
+ }
+ std::cout<<"PASS separate courier progress and partner visibility across rooms and reconnects\n";
  for(int room=0;room<8;++room){for(auto &p:coop.players)p->state.won=true;for(int t=0;t<73;++t)coop.step({});}
  check(coop.ended&&coop.finish[0]==coop.finish[1]);
  // Actual controls must move both couriers through the eight-room expedition.

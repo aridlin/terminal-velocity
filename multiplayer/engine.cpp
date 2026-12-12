@@ -48,20 +48,8 @@ int main(int argc,char **argv) {
       const int cols=p.last_columns,rows=p.last_rows;
       CellFrame frame;
       cell_frame_sink=[&](const CellFrame &f){frame=f;};
-      const auto *partner=match.connected[1-slot]&&match.same_room()?&match.players[1-slot]->state:nullptr;
-      RenderGrid(p.grid,p.state,rows,cols,2,partner).draw();cell_frame_sink={};
-      auto label=[&](int row,const std::string &text){
-        for(auto &cell:frame[row])cell={" ",Color::Text,false,false,0,0,0x101923};
-        int col=1;
-        for(size_t n=0;n<text.size()&&col<cols-1;) {
-          const unsigned char b=text[n];const size_t length=b<128?1:b<224?2:b<240?3:4;
-          frame[row][col].glyph=text.substr(n,length);frame[row][col].rgb=0xffd68a;frame[row][col].bold=true;n+=length;++col;
-        }
-      };
-      label(0,"ROOM / POKÓJ "+code+" · P"+std::to_string(slot+1));
-      label(1,match.status(slot));
-      if(match.started)label(2,p.profile.language==iceberg::Language::English?"Achievements: solo menu · P: pause · M: leave":"Osiągnięcia: menu solo · P: pauza · M: wyjdź");
-      if(!match.started)label(2,"ENTER: ready · 8 rooms · "+std::string(coop?"Shared switches, pickups and exits":"First courier to finish wins"));
+      RenderGrid(p.grid,p.state,rows,cols,2,match.partner(slot)).draw();cell_frame_sink={};
+      match.header(frame,slot,code);
       unsigned cues=0;
       if(p.state.deaths>old_deaths[slot])cues|=1u<<3;
       if(p.state.sweets_count()>old_pickups[slot])cues|=1u<<2;
