@@ -10,6 +10,31 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto port=iceworld::build_harbor_settlement_v4();
+    auto shot=new_state(port);shot.adventure.presentation_time=3.2;
+    update_camera(shot,port,110,27,2.,10.);
+    auto tram=[&]() {
+      RenderGrid(port,shot,34,110,2.).draw();
+      for(const auto &row:frame)for(int col=0;col<110;++col)
+        if(row[col].rgb==0xfad495)return col;
+      return -1;
+    };
+    ui_check(tram()<0,"tram service waits for the harbor rescue");
+    shot.adventure.story|=uint64_t(1)<<16;
+    int pos=tram();shot.adventure.presentation_time+=.5;
+    ui_check(pos>0&&tram()==pos+6,"a restored tram moves on the presentation clock");
+    auto basement=iceworld::build_hidden(iceberg::UnnumberedFloor);
+    shot=new_state(basement);shot.camera_x=67;shot.camera_y=27;shot.elapsed=2;
+    RenderGrid(basement,shot,34,110,2.).draw();
+    auto lit=frame;
+    basement.switch_flags|=iceberg::BasementCircuitCut;
+    RenderGrid(basement,shot,34,110,2.).draw();
+    int dimmed=0;
+    for(int y=4;y<31;++y)for(int x=0;x<110;++x)
+      dimmed+=lit[y][x].background>frame[y][x].background;
+    ui_check(dimmed>30,"the basement light pools follow the breaker");
+  }
+  {
     auto speech=game.state;
     speech.menu=false;speech.adventure.door_left=0;
     speech.adventure.language=iceberg::Language::English;

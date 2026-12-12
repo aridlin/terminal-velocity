@@ -48,7 +48,7 @@
           // A few flats wake up at a time, in a repeatable pattern.
           const int unit=house*17+(roof-altitude)*5+col/3;
           const double phase=std::fmod(clock+unit*7.7,31.);
-          bool lit=unit%5==1||(unit%4==0&&phase<16.);
+          bool lit=((state_.adventure.story&(uint64_t(1)<<18))&&unit%3==0)||unit%5==1||(unit%4==0&&phase<16.);
           mark=col%3==2?"▐":"▌";
           fg=lit?(unit%2?0xa5805c:0x947458):0x27404b;
           if(lit)bg=0x393133;
@@ -292,5 +292,44 @@
       for(int y=std::max(4,head+1);y<drop;++y)structure_cell(boom-2,y,"│",0x758890);
       structure_cell(boom-2,drop,"╰",0xb19465);
       structure_cell(boom-1,drop,"╯",0xb19465);
+    }
+  }
+  void draw_quay_transit() {
+    if(grid_.template_id!=600)return;
+    const auto &view=state_.adventure;
+    const bool restored=view.story&(uint64_t(1)<<16);
+    const int origin=int(state_.camera_x*.56/scale_);
+    const int rail=screen(0,37.).second;
+    if(rail<4||rail-6>=rows_-3)return;
+    // The line reaches the district before the first rescue. The signal
+    // and cars wake up only after the courier brings Bogdan home.
+    for(int x=0;x<cols_;++x) {
+      const int u=x+origin;
+      structure_cell(x,rail-6,u%39==4?"┬":"─",0x334955);
+      structure_cell(x,rail,"▀",0x405964,0x1e3442);
+      if(u%39==4) {
+        for(int y=std::max(4,rail-5);y<rows_-3;++y)
+          structure_cell(x,y,y==rail?"╬":"║",0x314955,0x1c313d);
+        structure_cell(x+1,rail-3,"▪",restored?0x87b794:0x9c5946,0x192a34);
+        for(int i=1;i<=4;++i)for(int side:{-1,1})
+          structure_cell(x+side*(5-i),rail+i,side<0?"╲":"╱",0x354e5b);
+      }
+    }
+    if(!restored)return;
+    const int line=int(grid_.width()*.56/scale_)+cols_+68;
+    const int nose=int(std::fmod(view.presentation_time*12.+46.,double(line)))-origin;
+    for(int car=0;car<2;++car) {
+      int start=nose-car*25-23;
+      for(int i=0;i<24;++i) {
+        int x=start+i;
+        if(x<0||x>=cols_)continue;
+        if(i==9||i==10)structure_cell(x,rail-5,i==9?"╱":"╲",0x4b6067);
+        structure_cell(x,rail-4,"▄",0x626664);
+        bool frame=i%4==0||i==23;
+        structure_cell(x,rail-3,frame?"│":i%5==2?"▄":"▀",frame?0x384651:0xc19660,frame?0x4a5a61:0x76513a);
+        structure_cell(x,rail-2,i==23&&!car?"▪":"▀",i==23&&!car?0xfad495:0x995842,0x613b35);
+        if(i>=2&&i<=21)structure_cell(x,rail-1,i==3||i==20?"◉":"▀",i==3||i==20?0x718189:0x1b2b35,0x14232e);
+      }
+      if(car)structure_cell(start+24,rail-2,"─",0x55646b);
     }
   }

@@ -238,3 +238,85 @@
       }
     }
   }
+  // Interior finishes for the old maintenance levels. Keep light sources
+  // attached to the wiring, even while the camera crosses a room boundary.
+  void draw_service_interior() {
+    if(grid_.room_role!=iceberg::RoomRole::Secret)return;
+    const int room=grid_.template_id;
+    const bool station=room==iceberg::NightPlatformTemplate;
+    const bool basement=room==200+iceberg::UnnumberedFloor;
+    const bool power_cut=grid_.switch_flags&iceberg::BasementCircuitCut;
+    const double row=aspect_*scale_;
+    const int first=4+int(std::floor((32.-state_.camera_y)/row));
+    int origin=int(std::floor(state_.camera_x/scale_));
+    for(int y=4;y<rows_-3;++y)for(int x=0;x<cols_;++x) {
+      if(!scenery_space(x,y))continue;
+      int u=x+origin,v=y-first;
+      int bay=(u+8)%28;
+      const char *mark=" ";
+      uint32_t ink=0x20323b,wall=0x0d171e;
+      if(station) {
+        // A run of recessed brick arches down the midnight platform.
+        int span=std::abs((u+1)%25-12);
+        int arch=v+2-std::max(0,span-5);
+        wall=arch<0||span>=11?0x162028:0x0b121a;
+        if(!arch||span==11){mark=span>5?(u%25<12?"╱":"╲"):"─";ink=0x30414d;}
+        else if(v>=15&&v<20){mark=v==15?"═":"│";ink=0x1d2c37;}
+      } else if(room==201) {
+        // Relay banks on the internal telephone line.
+        const int col=(u+3)%18;
+        wall=0x101b23;
+        if(v>=3&&v<=18&&col<=15) {
+          if(col==0||col==15){mark="║";ink=0x293d44;}
+          else if(v%3==0){mark="─";ink=0x31414a;}
+          else if(col<=4&&v%3==1) {
+            mark="▪";
+            ink=(col*13+v+u/18)%7==0?0x996c49:0x394b48;
+          } else if(col>=7&&col<=13){mark="▥";ink=0x26373e;}
+          else wall=0x0a131a;
+        }
+      } else if(room==202) {
+        // Curved edges and bolted hoops on the reservoir tanks.
+        int radius=std::abs(bay-14);
+        if(radius<=11&&v>=std::max(0,radius-7)) {
+          wall=blend_light(0x10212a,0x243b43,std::max(0.,1.-std::abs(bay-10)/10.));
+          if(v%6==4){mark=bay%5?"═":"▪";ink=0x35515b;}
+          else if(bay==16){mark=v%3?"│":"┤";ink=0x49616a;}
+        }
+      } else {
+        const bool panel=bay<=2||bay>=26;
+        wall=basement?0x14151d:0x131e25;
+        if(panel){wall=0x0e171c;mark=bay==2||bay==26?"║":" ";ink=0x26323b;}
+        else if(v==4||v==16||v==17){mark=v==17?"▀":"─";ink=0x2a373f;}
+        else if(v>=6&&v<9&&bay>=9&&bay<=19){mark="┄";ink=0x2b3940;}
+        else if(v>=18){mark=u%6?" ":"│";wall=0x172129;}
+      }
+      put(y,x,{mark,Color::Decor,false,false,0,ink,wall});
+    }
+    auto lamp=[&](int pos,bool lit,bool existing) {
+      const auto [cx,cap]=screen(pos,32);
+      if(cx<-12||cx>=cols_+12)return;
+      if(!existing) {
+        for(int y=4;y<cap;++y)structure_cell(cx,y,"│",0x36464e);
+        for(int i=-3;i<=3;++i)
+          structure_cell(cx+i,cap,i==-3?"┌":i==3?"┐":"▄",lit?0xc6b68e:0x435261,0x27343a);
+      }
+      if(!lit)return;
+      for(int y=std::max(4,cap+1);y<std::min(rows_-3,cap+23);++y) {
+        double depth=y-cap,spread=3+depth*.46;
+        for(int x=std::max(0,cx-int(spread));x<=std::min(cols_-1,cx+int(spread));++x) {
+          if(!scenery_space(x,y))continue;
+          auto &cell=buffer_[y][x];
+          double strength=(1.-depth/23.)*(1.-std::abs(x-cx)/(spread+1));
+          cell.background=blend_light(cell.background,room==202?0x4a9fb2:0xb78d64,strength*.32);
+        }
+      }
+    };
+    if(station) {
+      const bool cleared=state_.adventure.task_items[1]&iceberg::side_flag(iceberg::SideFlag::PlatformCleared);
+      for(int x:{8,28,48,68,87})lamp(x,x==8||cleared,true);
+    } else if(basement) {
+      for(int x:{14,32,56,79,103,132})
+        lamp(x,x<65||(!power_cut&&std::fmod(state_.elapsed+x*.13,4.)>.37),true);
+    } else for(int x:{9,26,38,50,62})lamp(x,x!=38,false);
+  }

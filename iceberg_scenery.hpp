@@ -497,7 +497,7 @@
       const auto &deck=pattern.path[i];
       if(deck.kind=='m')continue;
       if(grid_.district==0) {
-        if(i%4==1)world_art(deck.x+1.,deck.y-2.125*aspect_*scale_,{
+        if(i%4==1)world_art(deck.x+1.,deck.y-2.875*aspect_*scale_,{
           "╭──╮ ╭──╮", "│╳ │ │╳ │", "╰──╯ ╰──╯"},d.stone);
       } else if(grid_.district==1) {
         world_art(deck.x+1.,deck.y+1.7,{
@@ -508,5 +508,5 @@
     }
     // A small, common service plate gives the authored location a human scale.
     auto first=pattern.path.front();
-    world_art(first.x+2.,first.y-3.125*aspect_*scale_,{"╭──────╮","│  ▱▱  │","╰──┬───╯","   │"},d.stone);
+    world_art(first.x+2.,first.y-3.875*aspect_*scale_,{"╭──────╮","│  ▱▱  │","╰──┬───╯","   │"},d.stone);
   }

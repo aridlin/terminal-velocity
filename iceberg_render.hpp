@@ -186,7 +186,7 @@
     bool secret=grid_.room_role==iceberg::RoomRole::Secret;
     if(secret) {
       if(grid_.template_id==200) {
-        for(int i=0;i<4;++i)world_art(21+i*12,39.5,{
+        for(int i=0;i<4;++i)world_art(21+i*12,48-6.875*aspect_*scale_,{
           "┌───────────┐", "│ ╭───╮     │", "│ │ ░ │  ▯  │", "│ ╰───╯     │", "│      ○    │", "│           │", "└───────────┘"},0x52626a);
         world_art(22,36,{"11   12   13   15","╶────────────────╴"},0x87989c);
         world_art(64,44,{"╭──╮","│≋ │","╰──╯"},0xaca79b);
@@ -372,8 +372,10 @@
         cell={" ",Color::Default,false,false,0,0,bg};
       }
     draw_quay_depth();
+    draw_quay_transit();
     draw_shipyard();
     draw_district_depth();
+    draw_service_interior();
     for(auto &[target,terrain]:cutouts) {
       terrain.background=target->background;
       *target=std::move(terrain);
