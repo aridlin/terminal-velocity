@@ -95,6 +95,8 @@ Press **B** at the title screen for six district puzzles. Collect both tokens to
 
 Press **E** on the title screen to escape a rolling blackout. Movement starts the clock. Each token drives the darkness back. The closer the edge gets, the louder the two music layers become. A capture restarts the current district.
 
+In puzzles and blackout runs, press **E** at the lamp to take an optional delivery. Batteries start with four seconds and gain 0.4 seconds per token. Glass locks the dash. Stamp a parcel by catching the vine or cable tow. Collect both tokens and reach the receiver by the gate for a spare airborne dash in the next room.
+
 ## Sound and SSH
 
 Recorded music, harbor water, heating machinery, material footsteps and character cues share the same engine in both frontends. Settings have separate music/effects/ambience levels and outfit selection. **1/2/3** cycles the volume groups; **4** cycles unlocked outfits.

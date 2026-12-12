@@ -54,6 +54,20 @@
     const auto &view=state_.adventure;
     const auto &player=state_.player;
     if(view.notice_left>0&&!view.entry_notice)return view.notice;
+    const auto &job=state_.parcel;
+    if(job.at_lamp(player)) {
+      if(job.job==Dispatch::Job::Battery)return tr("E · Bateria na czas (4 s)","E · Take battery (4 s)");
+      if(job.job==Dispatch::Job::Glass)return tr("E · Szkło bez zrywu","E · Take glass (no dash)");
+      return tr("E · Paczka do ostemplowania","E · Take parcel for stamping");
+    }
+    if(job.carrying) {
+      if(job.job==Dispatch::Job::Glass)return tr("Szkło · Bez zrywu do bramy","Glass · No dash until delivery");
+      if(job.job==Dispatch::Job::Battery)
+        return tr("Bateria ","Battery ")+fixed(job.charge)+" s · "+tr("Żeton +0,4 s","Token +0.4 s");
+      if(job.job==Dispatch::Job::Stamp&&!job.stamped)
+        return grid_.district==4?tr("Złap pnącze po stempel","Catch the vine to stamp"):tr("Złap wyciąg po stempel","Catch the tow to stamp");
+      if(job.stamped)return tr("Stempel ✓ · Do bramy","Stamped · Reach the gate");
+    }
     if(state_.blackout.enabled&&!state_.blackout.moving)
       return tr("Ruszaj! Zbierz oba żetony, by cofnąć ciemność.","Move to start. Both tokens push back the blackout.");
     if(grid_.on_tow(player.vine))return tr("Skok, by puścić uchwyt","Jump to leave the tow");
@@ -564,6 +578,14 @@
       }
     }
     draw_exit_bay();
+    if(state_.parcel.job!=Dispatch::Job::None) {
+      const auto &job=state_.parcel;
+      const double row=aspect_*scale_;
+      if(!job.delivered&&!job.carrying)
+        world_art(6.,grid_.spawn_y+kPlayerHeight-2*row,{"╒╤╕","╘╧╛"},0xffc567);
+      world_art(42.,grid_.goal.bottom()-3*row,{"╭─╮",job.delivered?"│◆│":"│◇│","╧═╧"},
+                job.delivered?0x83f4d8:0xffc567);
+    }
     if(iceberg::circuit_room(grid_.template_id)) {
       for(int i=0;i<2;++i)
         world_text(44.+(i-1)*scale_,grid_.goal.bottom()-7.,state_.collected[i]?"◆":"◇",
@@ -662,6 +684,8 @@
     auto [px,feet]=screen(p.x,p.y+kPlayerHeight-.001);++feet;
     courier_sprite(px,feet,courier_cap(),state_);
     draw_ferry_foreground();
+    if(state_.parcel.carrying&&!grid_.dash_locked())
+      world_text(p.x,p.y-.8,state_.parcel.stamped?"▣":"▤",0xffc567);
     if(grid_.dash_locked()){world_text(p.x+.5,p.y-.8,"╭─╮",d.accent);world_text(p.x+.5,p.y,"╰↑╯",d.accent);}
     if(state_.adventure.pickup_left>0) {
       const auto &v=state_.adventure;double progress=std::clamp(1-v.pickup_left/.65,0.,1.);
@@ -1542,7 +1566,8 @@
     paint_text(0,margin,d.name.get(v.language),d.accent,true);
     paint_text(1,margin,v.room_name,d.light);
     if(cols_>90) {
-      auto seed=tr("TRASA ","SEED ")+std::to_string(v.seed);
+      auto seed=state_.parcel.job==Dispatch::Job::None?tr("TRASA ","SEED ")+std::to_string(v.seed):
+        (state_.parcel.reserve?tr("ZRYW +1","DASH +1"):std::string{});
       paint_text(0,cols_-2-iceberg::cell_length(seed),seed,blend_light(d.stone,d.light,.46));
     }
     paint_text(2,margin,stats,0xb3c3c8);

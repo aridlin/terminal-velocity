@@ -525,7 +525,7 @@ void test_expedition_door_resume() {
   std::filesystem::remove_all(path);
 }
 
-void test_district_circuit(bool chase) {
+void test_district_circuit(bool chase,bool jobs=false) {
   iceberg::SessionOptions options;options.no_save=options.mute=true;
   AdventureSession game(options,{});
   game.profile.story=17;
@@ -553,6 +553,12 @@ void test_district_circuit(bool chase) {
     require(game.grid.template_id==iceberg::CircuitBase+district&&game.grid.district==district&&
             game.grid.solid_at(44,int(game.grid.goal.bottom())-1)&&!game.state.won,
             "the district starts with a closed shutter");
+    if(jobs) {
+      require(game.state.parcel.reserve==(district>0),"a delivered parcel supplies the next leg");
+      game.tick({.interact=true},1./120);
+      require(game.state.parcel.carrying&&game.grid.dash_locked()==(district==1||district==2),
+              "accepting cargo at the lamp applies the district rule");
+    }
     bool touched=false;
     for(int tick=0;tick<540&&!game.state.won;++tick) {
       Controls c;c.move=1;
@@ -576,6 +582,8 @@ void test_district_circuit(bool chase) {
       if(game.state.sweets_count()<2&&game.grid.switch_flags==3)
         throw std::runtime_error("a single token unlocked both shutter contacts");
     }
+    if(jobs)require(game.state.parcel.delivered&&!game.grid.dash_locked()&&
+                    (district<4||game.state.parcel.stamped),"the receiver accepts a valid delivery and releases the lock");
     require(touched&&game.state.sweets_count()==2&&game.grid.switch_flags==3&&
             game.state.won&&game.state.deaths==int(chase&&district==0),"controls alone solve the two-token puzzle");
     game.tick({.confirm=true},1./120);
@@ -587,6 +595,24 @@ int main() {
   try {
     test_district_circuit(false);
     test_district_circuit(true);
+    test_district_circuit(true,true);
+    {
+      iceberg::SessionOptions options;options.no_save=options.mute=true;
+      AdventureSession dispatch(options,{});
+      dispatch.start_circuit();
+      dispatch.tick({.interact=true},1./120);
+      for(int n=0;n<45;++n)dispatch.tick({},.1);
+      require(dispatch.state.deaths==1&&!dispatch.state.parcel.carrying&&dispatch.state.sweets_count()==0,
+              "an expired battery restarts only the current job");
+      auto &p=dispatch.state.player;
+      dispatch.state.parcel.reserve=true;
+      dispatch.tick({.move=1,.jump_held=true,.jump_pressed=true},.1);
+      dispatch.tick({.move=1,.dash_pressed=true},.1);
+      dispatch.tick({.move=1},.1);
+      dispatch.tick({.move=1,.dash_pressed=true},.01);
+      require(!dispatch.state.parcel.reserve&&p.dash_time_left>0.,
+              "a second airborne dash actually consumes the earned reserve");
+    }
     test_expedition_door_resume();
     test_heatworks_route_machinery();
     test_garden_vine_and_flytrap();

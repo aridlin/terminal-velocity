@@ -382,8 +382,22 @@ struct Blackout {
   }
 };
 
+struct Dispatch {
+  enum class Job { None, Battery, Glass, Stamp };
+  Job job=Job::None;
+  bool carrying=false, stamped=false, delivered=false, reserve=false;
+  double charge=4.;
+  static constexpr uint64_t GlassLock=4;
+  static Job offer(int district) {
+    if(district==0||district==3)return Job::Battery;
+    return district<3?Job::Glass:Job::Stamp;
+  }
+  bool at_lamp(const Player &p) const {return job!=Job::None&&!carrying&&!delivered&&p.x<=7.;}
+};
+
 struct GameState {
   Blackout blackout;
+  Dispatch parcel;
   iceberg::View adventure;
   Player player;
   bool reference_movement = false;
@@ -1233,6 +1247,12 @@ bool update_step(GameState &state, const EngineGrid &grid,
     player.dash_available = true;
   }
 
+  if (state.parcel.reserve && controls.dash_pressed && !player.dash_available &&
+      player.dash_buffer_left>0. && player.dash_time_left<=0. && !grid.dash_locked() &&
+      player.landing_dash_left<=0.) {
+    player.dash_available=true;
+    state.parcel.reserve=false;
+  }
   bool dash_jump_on_launch = false;
   if (player.dash_buffer_left > 0.0 && player.can_dash()) {
     double dx=remember_direction?player.dash_buffer_direction.first:controls.move;

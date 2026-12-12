@@ -95,6 +95,8 @@ Naciśnij **B** w menu głównym, by rozwiązać sześć zagadek dzielnic. Zbier
 
 Naciśnij **E** w menu głównym, by uciec przed ciemnością. Czas rusza po pierwszym ruchu. Każdy żeton odsuwa ciemność, a gdy ta się zbliża, narastają dwie warstwy muzyki. Po złapaniu powtarzasz bieżącą dzielnicę.
 
+W zagadkach i podczas ucieczki naciśnij **E** przy lampie, by podjąć się dostawy. Bateria działa cztery sekundy, a każdy żeton dodaje 0,4 s. Szkło blokuje zryw. Aby ostemplować paczkę, złap pnącze lub wyciąg. Zbierz oba żetony i dotrzyj do odbiornika przy bramie, by zyskać dodatkowy zryw w powietrzu w kolejnym pokoju.
+
 ## Dźwięk i SSH
 
 Nagrania muzyczne, woda przystani, maszyny ciepłowni, kroki po różnych materiałach i sygnały postaci używają wspólnego silnika audio. W ustawieniach **1/2/3** zmienia poziom muzyki/efektów/otoczenia, **4** wybiera odblokowany strój. Źródła, licencje, modyfikacje i sumy kontrolne są w [credits](assets/audio/CREDITS.txt) i [manifeście](assets/audio/manifest.json).

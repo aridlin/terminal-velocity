@@ -12,6 +12,8 @@ public:
   std::optional<iceberg::Profile> before_tour;
   int tour_scene=-1;
   bool circuit_active=false, chase=false;
+  bool earned_dash=false;
+  unsigned deliveries=0;
   EngineGrid grid;
   GameState state;
   FixedStepper stepper;
@@ -437,6 +439,10 @@ public:
     }
     state=new_state(grid);state.ssh=options.remote;state.deaths=retries;stepper={};
     state.blackout.enabled=chase;
+    if(iceberg::circuit_room(grid.template_id)) {
+      state.parcel.job=Dispatch::offer(district);
+      state.parcel.reserve=earned_dash;
+    }
     update_camera(state,grid,last_columns,std::max(1,last_rows-7),last_aspect,10,profile.smooth_camera);
     if(stop.room!=iceberg::CrownSentinel)notice(stop.change.get(profile.language),8,true);
     sync_view();
@@ -458,6 +464,7 @@ public:
   void start_circuit(bool pursuit=false) {
     if(profile_action_busy){start_tour(int(iceberg::CircuitStart));return;}
     chase=pursuit;
+    earned_dash=false;deliveries=0;
     start_tour(int(iceberg::CircuitStart));
     circuit_active=tour_scene==int(iceberg::CircuitStart);
   }
@@ -465,6 +472,7 @@ public:
     const int last_scene=tour_scene;
     profile=std::move(*before_tour);before_tour.reset();tour_scene=-1;
     reset_profile_menu();
+    earned_dash=false;
     if(circuit_active){circuit_active=chase=false;return;}
     state.adventure.tour_picker=true;state.adventure.picker_choice=last_scene;
   }
@@ -1099,11 +1107,14 @@ public:
   void advance_room_impl() {
     if(tour_scene>=0) {
       const int next=tour_scene+1;
+      earned_dash=state.parcel.delivered;
+      if(earned_dash)deliveries|=1u<<district;
       if(circuit_active&&district==5) {
         const bool escaped=chase;
         end_tour();
-        notice(escaped?t("Ucieczka udana. Włączono zasilanie.","Escaped. Power restored."):
-                       t("Ukończono wszystkie sześć zagadek.","All six puzzles cleared."),6);
+        auto result=escaped?t("Ucieczka udana.","Escaped."):t("Ukończono sześć zagadek.","All six puzzles cleared.");
+        if(deliveries)result+=t(" Dostawy "," Deliveries ")+std::to_string(std::popcount(deliveries))+"/6";
+        notice(result,6);
       } else if(next<int(iceberg::DebugTour.size()))load_tour_scene(next);
       else end_tour();
       return;
@@ -1960,6 +1971,7 @@ public:
       } else if(c.confirm)state.paused=false;
       else if(tour_scene>=0&&c.navigate) {
         if(chase)return;
+        earned_dash=false;
         const int count=circuit_active?6:int(iceberg::DebugTour.size());
         const int first=circuit_active?int(iceberg::CircuitStart):0;
         load_tour_scene(first+(tour_scene-first+c.navigate+count)%count);
@@ -2043,6 +2055,18 @@ public:
       audio.play(AudioCue::Death);
       return;
     }
+    auto &parcel=state.parcel;
+    if(c.interact&&parcel.at_lamp(state.player)) {
+      parcel.carrying=true;
+      if(parcel.job==Dispatch::Job::Glass) {
+        grid.dash_lock=Dispatch::GlassLock;
+        grid.switch_flags|=Dispatch::GlassLock;
+        state.player.dash_buffer_left=0.;
+      }
+      audio.play(AudioCue::Paper);
+      c.interact=false;
+      v.notice_left=0.;
+    }
     if(state.blackout.enabled&&!state.blackout.moving) {
       // The first movement starts both the pursuit and all timed mechanisms.
       if(!c.move&&!c.jump_pressed&&!c.dash_pressed&&!c.fast_fall){sync_view();return;}
@@ -2091,10 +2115,29 @@ public:
         return;
       }
     }
+    if(parcel.carrying) {
+      if(parcel.job==Dispatch::Job::Battery)
+        parcel.charge+=.4*(state.sweets_count()-old_pickups)-(state.elapsed-old_elapsed);
+      if(before.vine>=0||state.player.vine>=0)parcel.stamped=true;
+      if(parcel.charge<=0.||state.deaths!=old_deaths) {
+        load_tour_scene(tour_scene,old_deaths+1);
+        notice(t("Przesyłka wróciła do lampy.","Parcel returned to the lamp."),2);
+        audio.play(AudioCue::Death);
+        return;
+      }
+      if(state.sweets_count()==2&&state.player.x>=41.&&
+         (parcel.job!=Dispatch::Job::Stamp||parcel.stamped)) {
+        parcel.carrying=false;parcel.delivered=true;
+        grid.switch_flags&=~Dispatch::GlassLock;
+        if(chase)state.blackout.relief+=6.;
+        audio.play(AudioCue::Win);
+        notice(t("Dostarczono!","Delivered!"),1.);
+      }
+    }
     if(iceberg::circuit_room(grid.template_id)&&state.sweets_count()>old_pickups) {
       for(size_t i=0;i<state.collected.size();++i)
         if(state.collected[i])grid.switch_flags|=uint64_t(1)<<i;
-      if(grid.switch_flags==grid.goal_requires) {
+      if((grid.switch_flags&grid.goal_requires)==grid.goal_requires) {
         v.machinery_changed=grid.goal_requires;
         v.machinery_left=v.machinery_duration=.7;
         audio.play(AudioCue::Door);
