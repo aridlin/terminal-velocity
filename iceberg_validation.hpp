@@ -476,6 +476,29 @@ inline void add_archive_reference_carriers(EngineGrid &room) {
   }
 }
 
+inline void add_archive_drawer_routes(EngineGrid &room) {
+  if(room.district!=3||(room.template_id!=43&&room.template_id!=46)||
+     !room.growth.empty()||room.generation_fallback==2)return;
+  const auto &shelves=iceworld::pattern(room.template_id).optional;
+  if(shelves.size()!=3)return;
+  const auto &start=shelves.front();
+  auto open=room;
+  // The handle sits beyond the first token. Each shallow drawer comes
+  // out of the side of its own stack, leaving both bookcases intact.
+  for(size_t i=1;i<shelves.size();++i) {
+    const auto &a=shelves[i-1],&b=shelves[i];
+    const double x=a.x+a.w+1.,width=b.x-x-1.;
+    if(width<3.)return;
+    open.growth.push_back({{x,std::floor((a.y+b.y)*.5),width,1.},1});
+  }
+  open.switch_flags|=1;
+  const auto route=verify_route(open);
+  if(!route.complete||route.deaths)return;
+  room.growth=std::move(open.growth);
+  room.interactions.push_back({{start.x+start.w-3.,start.y-3.,2.,3.},InteractionKind::Valve,0,
+    {"Wysuń szuflady","Extend the drawers"}});
+}
+
 inline void add_archive_scan_rails(EngineGrid &room) {
   if(room.district!=3||room.room_role!=iceberg::RoomRole::Traverse)return;
   const auto &layout=iceworld::pattern(room.template_id);

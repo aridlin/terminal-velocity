@@ -47,6 +47,31 @@
     }
   }
 
+  void draw_bookcase(int left,int right,int beam,int anchor) {
+    constexpr uint32_t spines[]{0x79564b,0x4b6164,0x5e4955,0x485c71,0x796142,0x354c56};
+    const int span=right-left;
+    const int bays=std::max(1,span/13);
+    for(int y=std::max(4,beam+1);y<rows_-3;++y) {
+      const int level=y-beam;
+      for(int x=std::max(0,left+1);x<right-1&&x<cols_;++x) {
+        const int u=x-left-1;
+        const int bay=u*bays/(span-2);
+        const int start=bay*(span-2)/bays;
+        const int slot=u-start;
+        const int key=(slot*29+anchor*7+(level/4)*11+bay*5)%41;
+        const bool edge=slot<=1||u==span-3;
+        if(edge||level%4==0) {
+          structure_cell(x,y,edge?level%4==0?"╬":"║":"▀",0x536573,0x273440);
+        } else if(key%9==0||(level%4==1&&key%3==0)) {
+          structure_cell(x,y," ",0x283441,0x182634);
+        } else {
+          const uint32_t ink=spines[key%6];
+          structure_cell(x,y,level%4==2&&key%4==0?"▪":"▌",level%4==2&&key%4==0?0xab885b:ink,0x233141);
+        }
+      }
+    }
+  }
+
   void draw_walkway_supports() {
     const int district=grid_.district;
     const auto &palette=iceberg::Districts[size_t(district)];
@@ -78,6 +103,11 @@
         const int bays=std::max(1,(span+12)/23);
         for(int i=left;i<right;++i)
           structure_cell(i,beam,(i-left)%7==2?"▪":"▀",face);
+        if(district==3&&grid_.room_role==iceberg::RoomRole::Traverse&&x-start>=5&&
+           span>=10&&y>=3&&grid_.masonry_at(start,y-2)) {
+          draw_bookcase(left,right,beam,start);
+          continue;
+        }
         if(district==1&&grid_.room_role==iceberg::RoomRole::Traverse&&x-start>=8&&y>=3&&
            grid_.masonry_at(start,y-2)) {
           draw_boiler_drum(left,right,beam,start);

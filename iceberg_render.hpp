@@ -555,6 +555,10 @@
         if(const auto *belt=grid_.belt_relay(flag)) {
           const bool right=belt->speed_at(grid_.switch_flags)>0;
           prop_art(x+node.area.w*.5,y,{"╔═╗",right?"║→║":"║←║","╚╤╝"," ╵ "},0xa0d6df);
+        } else if(grid_.district==3&&!grid_.growth.empty()) {
+          const bool open=grid_.switch_flags&flag;
+          prop_art(x+node.area.w*.5,y,{"╭───╮",open?"│ ▸▸│":"│ ⊗ │","╞═╤═╡","  ╨  "},
+                   open?0xabc9e4:0xf0a277);
         } else valve_art(x+node.area.w*.5,y,bool(grid_.switch_flags&flag));
       }
       else if(node.kind==InteractionKind::Note) {

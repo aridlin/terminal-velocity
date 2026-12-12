@@ -220,6 +220,44 @@ struct RoofRun {
     return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
   }
 };
+void test_archive_drawer_routes() {
+  for(int id:{43,46}) {
+    iceberg::SessionOptions options;options.no_save=options.mute=true;
+    AdventureSession archive(options,{});
+    archive.begin_campaign(true);
+    archive.district=3;archive.stage=4;archive.room=6;
+    archive.profile.layout_version=iceberg::ContentVersion;
+    archive.profile.itinerary.assign(iceberg::RoomsPerLeg*3,id);
+    archive.load_room();
+    auto &room=archive.grid;
+    auto &state=archive.state;
+    auto &p=state.player;
+    const bool desk=id==43;
+    require(room.template_id==id&&room.growth.size()==2&&room.switch_flags==0&&verify_route(room).complete,
+      "the main Archive aisle is open with the drawers retracted");
+    p.x=desk?62.:78.;p.y=(desk?44.:48.)-kPlayerHeight;p.grounded=true;
+    auto run=[&](int ticks,int move=0,bool jump=false){
+      for(int i=0;i<ticks;++i)archive.tick({.move=move,.jump_held=true,.jump_pressed=jump&&i==0},1./120.);
+    };
+    run(desk?57:52,-1,true);run(desk?283:290);
+    require(p.support==0,"the courier rides the reference rack to the drawer control");
+    run(desk?120:68,1,true);run(75);
+    archive.tick({.interact=true},1./120.);
+    require((room.switch_flags&1)&&room.growth[0].extended_width(room.switch_flags)==0.,
+      "using the handle starts both drawers without an instant solid step");
+    run(139);
+    require(room.growth[1].extended_width(room.switch_flags)==room.growth[1].area.w&&verify_route(room).complete,
+      "the extended drawers leave the original aisle usable");
+    run(desk?53:46,1,true);run(65);
+    require(p.grounded&&p.rect().bottom()==room.growth[0].area.y,"the first extended drawer supports a running jump");
+    run(desk?66:64,1,true);run(65);run(desk?75:71,1,true);run(desk?77:65);
+    require(p.grounded&&p.rect().bottom()==room.growth[1].area.y,"the second extended drawer catches the crossing");
+    run(desk?80:70,1,true);run(77);
+    require(p.grounded&&state.deaths==0&&state.sweets_count()==3&&p.rect().bottom()==(desk?33.:26.),
+      "the courier clears the scanner and collects the three upper Archive tokens");
+  }
+}
+
 void test_estate_rooftops() {
   RoofRun climb(31,51,50);
   const auto &decks=climb.grid.platforms;
@@ -400,6 +438,7 @@ int main() {
     test_harbor_rooftops();
     test_heatworks_rooftops();
     test_estate_rooftops();
+    test_archive_drawer_routes();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {

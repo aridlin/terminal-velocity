@@ -333,6 +333,7 @@ public:
     add_expedition_archive_racks(room);
     add_archive_reference_carriers(room);
     add_archive_scan_rails(room);
+    add_archive_drawer_routes(room);
   }
   static void apply_crown_mechanics(EngineGrid &room) {
     if(room.district!=5)return;

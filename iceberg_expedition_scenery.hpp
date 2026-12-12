@@ -92,18 +92,44 @@
   }
 
   void draw_archive_drawers() {
-    const double row=aspect_*scale_;
     for(const auto &drawer:grid_.growth) {
       const auto &area=drawer.area;
       const double width=drawer.extended_width(grid_.switch_flags);
-      world_art(area.x-2.8,area.y-3*row,
-        {"╔══════╤═╗","║ ▥▥▥  │ ║","╟──┬───┤ ║","║ ▱▱▱  ▐ ║","╚══════╧═╝"},0x859bab);
-      if(width<=0)continue;
-      const int cells=std::max(1,int(width/scale_));
-      std::string lip="╞",front="│";
-      for(int i=1;i<cells-1;++i){lip+="═";front+=i%6==3?"▥":"─";}
-      world_text(area.x,area.y,cells==1?"▰":lip+"╡",0xabc9e4);
-      if(cells>1)world_text(area.x,area.y+row,front+"╯",0x6c879f);
+      const auto [left,top]=screen(area.x,area.y);
+      const int tip=screen(area.x+width,area.y).first-1;
+      if(left-9>=cols_||tip+1<0)continue;
+      // The drawer comes out of a floor-standing card index. Fasten the
+      // casing to the slab immediately below, even while the handle is in.
+      int floor=int(area.y)+1;
+      while(floor<grid_.height()&&!grid_.masonry_at(int(area.x)-1,floor))++floor;
+      const int base=screen(0,floor).second;
+      for(int y=std::max(4,top-3);y<base&&y<rows_-3;++y) {
+        const int row=y-top+3;
+        for(int x=left-9;x<left;++x) {
+          const int u=x-left+9;
+          const bool edge=u==0||u==8;
+          const bool handle=row%3==1&&u>=3&&u<=5;
+          const char *part=edge?row%3==0?"╫":"║":row%3==0?"─":handle?"▄":" ";
+          structure_cell(x,y,part,handle?0xab8957:0x51687a,edge?0x1e2c39:0x283847);
+        }
+      }
+      const bool ready=width==area.w;
+      const uint32_t brass=ready?0xf9cb79:0xb38a5a;
+      structure_cell(left-1,top,"╣",brass,0x443630);
+      if(width<=0) {
+        structure_cell(left,top,"▐",brass);
+        structure_cell(left,top+1,"▐",brass);
+        continue;
+      }
+      for(int x=std::max(0,left);x<=tip&&x<cols_;++x) {
+        const bool front=x==tip;
+        if(top>=4&&top<rows_-3)
+          put(top,x,{front?"╗":"▀",Color::Text,false,false,0,0xabc9e4,0x38526c});
+        if(top+1>=4&&top+1<rows_-3)
+          put(top+1,x,{front?"╝":(x-left)%5?"─":"▥",Color::Text,false,false,0,
+                       front?brass:0x8496a6u,0x25394b});
+        if(front)structure_cell(x+1,top+1,"▌",brass);
+      }
     }
   }
 
