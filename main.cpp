@@ -369,6 +369,7 @@ struct GameState {
   double spawn_y = 0.0;
   double camera_x = 0.0;
   double camera_y = 0.0;
+  double look_x = 0., look_y = 0.;
   int deaths = 0;
   bool dash_hazard_death = false;
   int checkpoint = 0;
@@ -1768,32 +1769,52 @@ void update(GameState &state, const EngineGrid &grid, Controls input,
 
 void update_camera(GameState &state, const EngineGrid &grid, int view_width,
                    int play_height, double aspect, double dt, bool smooth=false) {
+  if(dt<=0)return;
   const double scale=grid.adventure_level?.40:kWorldUnitsPerRenderCol;
-  const double visible_w = view_width * scale;
-  const double visible_h = play_height * aspect * scale;
-  const bool smooth_follow=smooth&&grid.adventure_level;
-  if(smooth_follow&&dt>0&&dt<1.) {
-    // Hold the old framing for small adjustments. Limit lag during dashes
-    // so the courier remains visible even at the smallest viewport size.
-    const auto follow=[dt](double camera,double target,double visible,double extent,
-                          double dead_zone,double max_lag,double rate) {
-      const double limit=std::max(0.,extent-visible);
-      const double closest=clamp(camera,target-visible*dead_zone,target+visible*dead_zone);
-      camera+=(closest-camera)*(1.-std::exp(-dt*rate));
-      return clamp(camera,clamp(target-visible*max_lag,0.,limit),clamp(target+visible*max_lag,0.,limit));
-    };
-    state.camera_x=follow(state.camera_x,state.player.x-visible_w*.42,visible_w,grid.width(),.045,.22,3.5);
-    state.camera_y=follow(state.camera_y,state.player.y-visible_h*.68,visible_h,grid.height(),.055,.15,4.5);
-    return;
+  const double w=view_width*scale, h=play_height*aspect*scale;
+  const auto &p=state.player;
+  const bool soft=smooth&&grid.adventure_level;
+  const bool tracking=grid.adventure_level&&dt<1.;
+  const double max_x=std::max(0.,grid.width()-w),max_y=std::max(0.,grid.height()-h);
+  double x=p.x-w*.42, y=p.y-h*(grid.adventure_level?.68:.55);
+  // A resize or checkpoint restores the selected camera's anchor immediately.
+  if(!tracking) {
+    state.look_x=soft?0.:p.vx*.15;
+    state.look_y=soft?0.:p.vy*.065;
+  } else {
+    // Filter the lead separately so turning around or landing cannot reverse
+    // the whole viewport in a single frame. Give westbound runs extra space
+    // to compensate for the courier's off-centre resting position.
+    const double lead=clamp(p.vx*(soft?.13:.16),-w*.21,w*.21);
+    const double turn=clamp(-p.vx/kMaxRunSpeed,0.,1.);
+    const double ahead=lead-turn*std::min(w*.10,3.);
+    const double down=p.vy>0?std::min(h*.34,p.vy*(soft?.19:.14)):p.vy*(soft?.025:.065);
+    state.look_x+=(ahead-state.look_x)*(1.-std::exp(-dt*(soft?12.:19.)));
+    state.look_y+=(down-state.look_y)*(1.-std::exp(-dt*(soft?14.:20.)));
   }
-  // A forced reframe uses the selected camera's anchor, even mid-dash.
-  double target_x = state.player.x - visible_w * 0.42 + (smooth_follow?0.:state.player.vx*.15);
-  double target_y = state.player.y - visible_h * (grid.adventure_level?.68:.55) + (smooth_follow?0.:state.player.vy*.065);
-  target_x = clamp(target_x, 0.0, std::max(0.0, grid.width() - visible_w));
-  target_y = clamp(target_y, 0.0, std::max(0.0, grid.height() - visible_h));
-  const double blend = 1.0 - std::exp(-dt * 10.5);
-  state.camera_x += (target_x - state.camera_x) * blend;
-  state.camera_y += (target_y - state.camera_y) * blend;
+  x+=state.look_x;y+=state.look_y;
+  if(soft&&tracking) {
+    const auto follow=[dt](double camera,double target,double visible,double zone,double rate) {
+      const auto closest=clamp(camera,target-visible*zone,target+visible*zone);
+      return camera+(closest-camera)*(1.-std::exp(-dt*rate));
+    };
+    const double speed=clamp(std::abs(p.vx)/kDashSpeed,0.,1.);
+    state.camera_x=follow(state.camera_x,x,w,.045,3.5+5.*speed);
+    state.camera_y=follow(state.camera_y,y,h,.055,4.5+5.*std::min(1.,std::abs(p.vy)/kDashSpeed));
+  } else {
+    const double blend=1.-std::exp(-dt*10.5);
+    state.camera_x+=(clamp(x,0.,max_x)-state.camera_x)*blend;
+    state.camera_y+=(clamp(y,0.,max_y)-state.camera_y)*blend;
+  }
+  if(grid.adventure_level) {
+    // Keep the entire sprite and a strip of ground in frame, even when a
+    // compact window receives several physics steps between presentations.
+    if(tracking)state.camera_x=clamp(state.camera_x,p.x-w*.64,p.x-w*.20);
+    const double below=std::min(h*.45,kPlayerHeight+2.*aspect*scale);
+    state.camera_y=clamp(state.camera_y,p.y-h+below,p.y-h*.30);
+  }
+  state.camera_x=clamp(state.camera_x,0.,max_x);
+  state.camera_y=clamp(state.camera_y,0.,max_y);
 }
 
 #ifndef __EMSCRIPTEN__

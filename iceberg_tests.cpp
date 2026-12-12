@@ -289,6 +289,39 @@ int main(int argc,char **argv) {
     camera.player.x=4;camera.player.y=50-kPlayerHeight;
     update_camera(camera,flat,34,17,2,10,true);
     check(camera.camera_x<.001,"camera snaps back to the new starting position");
+    {
+      EngineGrid shaft(180,180);shaft.adventure_level=true;
+      bool visible=true,steady=true,turns=true;
+      for(bool smooth:{false,true})for(double aspect:{1.6,2.,2.4})
+        for(auto [width,height]:{std::pair{34,17},{56,13},{110,27}})
+          for(int hz:{10,30,60,120}) {
+            auto shot=new_state(shaft);auto &p=shot.player;
+            p.x=90;p.y=60;
+            update_camera(shot,shaft,width,height,aspect,10,smooth);
+            const double start=shot.camera_y;
+            update_camera(shot,shaft,width,height,aspect,1./hz,smooth);
+            steady&=std::abs(start-shot.camera_y)<1e-6;
+            for(int i=1;i<=hz;++i) {
+              p.vy=std::min(kFastFallSpeed,kGravity*i/hz);
+              p.y+=p.vy/hz;
+              update_camera(shot,shaft,width,height,aspect,1./hz,smooth);
+              const double below=shot.camera_y+height*.4*aspect-p.rect().bottom();
+              visible&=below>=.8*aspect-1e-6;
+            }
+            p.vy=0;p.vx=-kDashSpeed;
+            for(int i=0;i<std::max(1,hz/5);++i) {
+              p.x+=p.vx/hz;
+              update_camera(shot,shaft,width,height,aspect,1./hz,smooth);
+            }
+            turns&=p.x-shot.camera_x>width*.4*.30;
+            p.vx=0;p.x=90;p.y=60;
+            update_camera(shot,shaft,width,height,aspect,10,smooth);
+            steady&=shot.look_x==0&&shot.look_y==0&&std::abs(start-shot.camera_y)<1e-6;
+          }
+      check(visible,"fast falls keep two rows below the boots at compact and wide sizes");
+      check(steady,"rest and checkpoint reframes leave no residual camera motion");
+      check(turns,"westbound dashes retain at least thirty percent of the view ahead");
+    }
     // A correctly checksummed save from a later release must not be replaced,
     // including when an older healthy backup happens to be available.
     {std::ifstream in(path,std::ios::binary);std::string bytes((std::istreambuf_iterator<char>(in)),{});
