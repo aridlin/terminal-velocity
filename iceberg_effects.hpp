@@ -1,4 +1,25 @@
 // RenderGrid members. Reactions are cosmetic, bounded and deterministic.
+  void draw_contact_shadow() {
+    // Tint only the material below the bright lip, never the jump edge.
+    const auto &p=state_.player;
+    if(p.vy<0||p.ledge||p.vine>=0||p.support>=0)return;
+    const auto [cx,feet]=screen(p.x+kPlayerWidth*.5,p.rect().bottom());
+    if(cx<0||cx>=cols_||feet<4||feet>=rows_-4)return;
+    for(int y=feet;y<std::min(feet+7,rows_-4);++y) {
+      auto &lip=buffer_[y][cx];
+      if(lip.color==Color::Hazard||lip.color==Color::Solid)return;
+      if(lip.color!=Color::Player||!lip.braille_mask)continue;
+      for(int i=-2;i<=2;++i) {
+        if(cx+i<0||cx+i>=cols_)continue;
+        auto &cell=buffer_[y+1][cx+i];
+        if(cell.color!=Color::Solid||buffer_[y][cx+i].color!=Color::Player)continue;
+        const double strength=(.53-.15*std::abs(i))*(1.-(y-feet)/7.);
+        if(cell.rgb)cell.rgb=blend_light(cell.rgb,0x080f1c,strength);
+        if(cell.background)cell.background=blend_light(cell.background,0x080f1c,strength);
+      }
+      break;
+    }
+  }
   void draw_landing_dust() {
     const auto &dust=state_.dust;
     if(dust.life<=0)return;

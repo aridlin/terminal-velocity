@@ -10,6 +10,35 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto runner=game.state;
+    runner.adventure.door_left=0;runner.menu=false;
+    auto &p=runner.player;
+    p.grounded=true;p.vx=10;update_camera(runner,game.grid,110,27,2.,10.);
+    auto pose=[&]() {
+      RenderGrid(game.grid,runner,34,110,2.).draw();
+      std::string result;
+      for(const auto &row:frame)for(const auto &c:row)
+        if(c.rgb==0xc1cbd0||c.background==0xc1cbd0||c.rgb==0xe4ad68||c.rgb==0x55616f)
+          result+=std::to_string(&c-row.data())+c.glyph+std::to_string(c.rgb)+std::to_string(c.background);
+      return result;
+    };
+    auto planted=pose();
+    ui_check(!planted.empty(),"courier is visible in the stride fixture");
+    runner.elapsed=.13;
+    ui_check(pose()==planted,"run cycle holds its pose when distance does not change");
+    runner.step_distance=kFootstepSpacing*.75;
+    ui_check(pose()!=planted,"the passing foot follows progress between audible steps");
+    for(int facing:{-1,1}) {
+      p.grounded=false;p.facing=facing;p.vx=10*facing;
+      p.vy=-15;auto rise=pose();
+      p.vy=0;auto apex=pose();
+      p.vy=15;auto fall=pose();
+      p.dash_time_left=.1;auto dash=pose();p.dash_time_left=0;
+      ui_check(rise!=apex&&apex!=fall&&rise!=fall&&dash!=fall,
+        "ascent, apex, fall and dash have distinct silhouettes in both directions");
+    }
+  }
+  {
     auto title=game.state;title.menu=true;
     for(int selection:{0,2,7})for(auto language:{iceberg::Language::English,iceberg::Language::Polish}) {
       auto &view=title.adventure;

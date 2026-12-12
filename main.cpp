@@ -55,6 +55,7 @@ constexpr double kPlayerHeight = 1.80;
 constexpr double kMoveAccel = 126.0;
 constexpr double kAirAccel = 82.0;
 constexpr double kApexAccelBonus = 30.0;
+constexpr double kFootstepSpacing = 2.3;
 constexpr double kMaxRunSpeed = 11.8;
 constexpr double kGroundFriction = 88.0;
 constexpr double kGravity = 58.0;
@@ -1766,7 +1767,7 @@ void feedback_step(GameState &s, const EngineGrid &g, const Player &before,
     audio.play(AudioCue::Win);
   if (p.grounded && before.grounded && std::abs(p.vx) > 2) {
     s.step_distance += std::abs(p.x - before.x);
-    if (s.step_distance > 2.3) {
+    if (s.step_distance > kFootstepSpacing) {
       s.step_distance = 0;
       audio.play((s.step_variant++ % 2) ? AudioCue::Step1 : AudioCue::Step2);
     }

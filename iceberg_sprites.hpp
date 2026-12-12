@@ -70,15 +70,58 @@
           {bag,body,leg,0},{0,leg,boot,0},{0,boot,0,0}}
         : std::vector<std::array<uint32_t,4>>{{0,coat,coat,skin},{0,skin,0x51474b,skin},{bag,body,body,skin},
           {bag,body,body,0},{0,leg,leg,0},{0,boot,0,boot}};
-    } else if(!p.grounded){pixels[4]={leg,leg,0,0};pixels[5]={boot,0,0,boot};}
-    else if(std::abs(p.vx)>2) {
-      if(int(state_.elapsed*14)%2){pixels[4]={0,leg,0,0};pixels[5]={0,boot,boot,0};}
-      else {pixels[4]={0,0,leg,0};pixels[5]={boot,boot,0,0};}
+    } else if(p.vine>=0) {
+      pixels={{0,coat,coat,skin},{0,skin,0x51474b,body},{bag,body,body,skin},
+        {bag,body,body,0},{0,leg,leg,boot},{0,boot,0,0}};
+    } else if(p.dash_time_left>0&&std::abs(p.vx)>8) {
+      // Tuck the satchel and lean into a horizontal or diagonal burst.
+      pixels={{0,0,coat,coat},{0,bag,skin,0x51474b},{skin,body,body,body},
+        {leg,leg,body,skin},{boot,0,leg,0},{0,boot,0,0}};
+    } else if(!p.grounded) {
+      if(p.vy < -4) {
+        pixels[2][3]=skin;pixels[3][3]=0;
+        pixels[4]={leg,leg,leg,boot};pixels[5]={boot,0,0,0};
+      } else if(p.vy>4) {
+        pixels[1][3]=skin;pixels[2][3]=body;pixels[3][3]=0;
+        pixels[4]={0,leg,leg,0};pixels[5]={0,boot,0,boot};
+      } else {
+        pixels[4]={leg,leg,leg,leg};pixels[5]={boot,0,0,boot};
+      }
+    } else if(state_.dust.life>.17&&state_.dust.strength>.25) {
+      pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,0x51474b,0},
+        {bag,body,body,skin},{leg,body,body,leg},{boot,0,0,boot}};
+    } else if(std::abs(p.vx)>2) {
+      // A stride covers two alternating footfalls. Use the same distance
+      // accumulator as the footstep sounds so the boots plant on the beat.
+      const bool passing=state_.step_distance>kFootstepSpacing*.5;
+      if(state_.step_variant%2) {
+        pixels[2][3]=skin;pixels[3][3]=0;
+        if(passing){pixels[4]={boot,leg,leg,0};pixels[5]={0,0,boot,0};}
+        else {pixels[4]={0,leg,leg,0};pixels[5]={boot,0,0,boot};}
+      } else {
+        pixels[3]={bag,skin,body,0};
+        if(passing){pixels[4]={0,leg,leg,boot};pixels[5]={0,boot,0,0};}
+        else {pixels[4]={leg,leg,leg,0};pixels[5]={boot,0,0,boot};}
+      }
     }
     if(v.pickup_left>.4&&p.grounded) {
       pixels={{0,0,0,0},{0,coat,coat,0},{bag,skin,body,0},{bag,body,body,skin},{0,leg,leg,skin},{boot,0,boot,0}};
     }
-    if(v.cosmetics&iceberg::HarborScarf)pixels[1][0]=0x7bd9b7;
+    const bool scarf=v.cosmetics&iceberg::HarborScarf;
+    if(scarf)pixels[1][0]=0x7bd9b7;
+    // Keep the loose end outside the face even when facing left. It bends
+    // upward in free fall and trails below the shoulder on takeoff.
+    if(!p.ledge&&p.vine<0&&std::abs(p.vx)>8&&p.facing*p.vx>0) {
+      const uint32_t silk=scarf?0x7bd9b7:coat;
+      const int tail=p.facing>0?x-1:x+4;
+      const bool high=p.vy>4||(p.vy>=-4&&int(state_.elapsed*9)%2);
+      for(int i=0;i<(p.dash_time_left>0?4:2);++i) {
+        int col=tail-i*p.facing,row=feet-2;
+        if(!scenery_space(col,row))break;
+        put(row,col,{high?"▀":"▄",Color::Decor,false,false,0,
+          blend_light(silk,iceberg_base_background(),.19*i)});
+      }
+    }
     if(p.facing<0)for(auto &row:pixels)std::reverse(row.begin(),row.end());
     pixel_sprite(feet-3,x,pixels);
     if(v.cosmetics&0x3f0000u)paint_text(feet-2,x+1,"✦",0xf3ce82);

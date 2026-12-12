@@ -373,6 +373,7 @@
     draw_walkway_supports();
     if(grid_.district==1)for(const auto &vent:grid_.pulses)draw_vent_feed(vent);
     draw_ferry_channel();
+    draw_contact_shadow();
     draw_landing_dust();
     draw_iceberg_landmarks();
     draw_expedition_infrastructure();
@@ -576,7 +577,6 @@
     auto [px,feet]=screen(p.x,p.y+kPlayerHeight-.001);++feet;
     courier_sprite(px,feet,coat);
     draw_ferry_foreground();
-    if(std::abs(p.vx)>8)world_text(p.x+(p.facing>0?-.9:.9),p.y+.6,int(state_.elapsed*16)%2?"╴∽":"╶∼",coat);
     if(grid_.dash_locked()){world_text(p.x+.5,p.y-.8,"╭─╮",d.accent);world_text(p.x+.5,p.y,"╰↑╯",d.accent);}
     if(state_.adventure.pickup_left>0) {
       const auto &v=state_.adventure;double progress=std::clamp(1-v.pickup_left/.65,0.,1.);
