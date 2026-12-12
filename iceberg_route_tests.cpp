@@ -358,14 +358,31 @@ void test_heatworks_rooftops() {
   steam.run(50,1,true);steam.run(55,1,false,true,-1);steam.run(135);
   require(steam.landed(32,3),"two diagonal dashes collect the rest of the upper service tokens");
   RoofRun freight(19,27,49);
-  freight.run(60,1,true);freight.run(135);
-  require(freight.state.player.support==0,"the warehouse hoist lifts a rider clear of the main floor");
-  freight.run(45,1,true);freight.run(95);freight.run(59,1,true);freight.run(65);
-  require(freight.state.player.support==1&&freight.state.sweets_count()==1,"the first moving crate is reachable past the stock shelf");
-  freight.run(84,1,true);freight.run(55);freight.run(35,1,true);freight.run(95);
-  require(freight.state.player.support==2&&freight.state.sweets_count()==2,"the second chain fall supports the courier");
-  freight.run(75,1,true);freight.run(45);
-  require(freight.landed(30,3),"the freight run reaches the high rack without a dash");
+  // Alternate a running jump with a coast. Release over the middle of
+  // each shelf, then perturb one input edge at a time by up to 67 ms.
+  constexpr std::array<int,12> beats{60,135,45,95,59,65,54,85,39,91,62,58};
+  auto cross=[&](int edge,int offset) {
+    auto run=freight;
+    for(int i=0;i<int(beats.size());++i) {
+      const int ticks=beats[i]+(i==edge?offset:i==edge+1?-offset:0);
+      const bool jump=i%2==0;
+      run.run(ticks,jump?1:0,jump);
+      if(!offset) {
+        if(i==1)require(run.state.player.support==0,"the warehouse hoist lifts a rider clear of the main floor");
+        if(i==5)require(run.state.player.support==1&&run.state.sweets_count()==1,"the first moving crate is reachable past the stock shelf");
+        if(i==9)require(run.state.player.support==2&&run.state.sweets_count()==2,"the second chain fall supports the courier");
+      }
+    }
+    return run;
+  };
+  require(cross(0,0).landed(30,3),"the freight run reaches the high rack without a dash");
+  for(int edge=0;edge+1<int(beats.size());++edge)for(int offset:{-8,-4,-2,2,4,8}) {
+    const auto run=cross(edge,offset);
+    const auto &p=run.state.player;
+    if(run.state.deaths||!p.grounded||std::abs(p.rect().bottom()-30.)>.01||p.rect().right()<=67.||p.x>=74.)
+      throw std::runtime_error("Missed the freight rack at edge "+std::to_string(edge)+" offset "+std::to_string(offset));
+  }
+  std::cout<<"PASS the warehouse climb tolerates early and late inputs at all eleven transitions\n";
   for(auto *route:{&steam,&freight}) {
     const auto report=verify_route(route->grid);
     require(report.complete&&report.deaths==0,"the Heating Works lower service passage remains clear");
