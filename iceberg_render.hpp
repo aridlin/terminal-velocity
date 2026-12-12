@@ -167,6 +167,7 @@
 #include "iceberg_scenery.hpp"
 #include "iceberg_expedition_scenery.hpp"
 #include "iceberg_sprites.hpp"
+#include "iceberg_portraits.hpp"
 #include "iceberg_props.hpp"
 #include "iceberg_jubilee_scenery.hpp"
 #include "iceberg_estate_scenery.hpp"
@@ -562,10 +563,8 @@
     if(grid_.template_id==iceberg::CrownSentinel)draw_crown_sentinel();
     // A small readable courier silhouette, with a scarf that follows motion.
     const auto &p=state_.player;
-    static const uint32_t coats[]={0xe4ad68,0xdab0d5,0x88d3d9,0xc9bb85,0xabbcf4,0xb8dfb7,0xe99462,0xdce9ef};
-    uint32_t coat=coats[std::clamp(state_.adventure.outfit,0,7)];
     auto [px,feet]=screen(p.x,p.y+kPlayerHeight-.001);++feet;
-    courier_sprite(px,feet,coat);
+    courier_sprite(px,feet,courier_cap());
     draw_ferry_foreground();
     if(grid_.dash_locked()){world_text(p.x+.5,p.y-.8,"╭─╮",d.accent);world_text(p.x+.5,p.y,"╰↑╯",d.accent);}
     if(state_.adventure.pickup_left>0) {
@@ -1288,6 +1287,8 @@
     for(int i=0;i<2;++i) {
       int row=reply_first_row_+i*2;
       const bool selected=i==dialogue.reply_option;
+      if(selected)for(int x=2;x<cols_-2;++x)
+        buffer_[row][x].background=blend_light(iceberg_base_background(),0xe4ad68,.14);
       paint_text(row,3,selected?"▸":" ",0xe4ad68);
       for(const auto &line:wrap(choices[size_t(i)],cols_-8))
         paint_text(row++,5,line,selected?0xe4ad68:0xeee7d6,selected);
@@ -1303,17 +1304,22 @@
     const auto &npc=iceberg::Npcs[size_t(std::clamp(line.speaker,0,7))];
     int courier=screen(state_.player.x,state_.player.y).second;
     auto layout=iceberg::dialogue_layout(line.text.get(state_.adventure.language),cols_,rows_,courier,dialogue.segment);
-    frame(layout.top,layout.left,layout.width,layout.height,npc.color);
+    const auto speaker_ink=courier_speaks?courier_cap():npc.color;
+    frame(layout.top,layout.left,layout.width,layout.height,blend_light(iceberg_base_background(),speaker_ink,.66));
+    for(int x=layout.left+1;x<layout.left+layout.width-1;++x)
+      buffer_[layout.top+1][x].background=blend_light(iceberg_base_background(),speaker_ink,.14);
     std::string name=courier_speaks?tr("KURIER","COURIER"):line.speaker<0?tr("DOKUMENT","DOCUMENT"):npc.name;
     if(layout.pages>1)name+="  "+std::to_string(dialogue.segment+1)+"/"+std::to_string(layout.pages);
-    paint_text(layout.top+1,3,name,npc.color,true);
-    if(layout.portrait)for(int i=0;i<8;++i) {
-      static const char *paper[]={"   ╭────────╮   ","   │ ≋≋≋≋≋  │   ","   │ ≋≋≋≋≋≋ │   ","   │ ≋≋≋≋   │   ","   │        │   ","   │ ≋≋≋≋≋  │   ","   │    ▣   │   ","   ╰────────╯   "};
-      static const char *courier[]={"     ▄████▄     ","   ▄██▀▀▀██▄    ","   ██ ▪▪ ▐██    ","   ▐█   ▵ ▐█    ",
-        "    ▀█▄▄▄█▀     ","    ═══╗██▄     ","  ▄█▣══╩████▄   ","  ██ ║ ████ █   "};
-      std::string portrait=courier_speaks?courier[i]:line.speaker<0?paper[i]:npc.portrait[size_t(i)];
-      if(grid_.room_role==iceberg::RoomRole::Secret&&line.speaker==7&&dialogue.page>=2&&i==2)portrait="   │ │    │ │   ";
-      paint_text(layout.top+2+i,3,portrait,npc.color);
+    paint_text(layout.top+1,3,name,speaker_ink,true);
+    if(layout.portrait) {
+      if(courier_speaks||(line.speaker>=0&&line.speaker<7)) {
+        draw_resident_portrait(layout.top+2,line.speaker,dialogue.revealing);
+      } else for(int i=0;i<8;++i) {
+        static const char *paper[]={"   ╭────────╮   ","   │ ≋≋≋≋≋  │   ","   │ ≋≋≋≋≋≋ │   ","   │ ≋≋≋≋   │   ","   │        │   ","   │ ≋≋≋≋≋  │   ","   │    ▣   │   ","   ╰────────╯   "};
+        std::string portrait=line.speaker<0?paper[i]:npc.portrait[size_t(i)];
+        if(grid_.room_role==iceberg::RoomRole::Secret&&line.speaker==7&&dialogue.page>=2&&i==2)portrait="   │ │    │ │   ";
+        paint_text(layout.top+2+i,3,portrait,npc.color);
+      }
     }
     size_t remaining=dialogue.visible_characters;int first=std::clamp(dialogue.segment,0,layout.pages-1)*layout.text_rows;
     for(int i=first;i<std::min(first+layout.text_rows,int(layout.body.size()));++i)
@@ -1321,6 +1327,37 @@
     paint_text(layout.top+layout.height-2,layout.text_x,state_.paused&&!state_.journal?tr("E/ENTER wznów","E/ENTER resume"):dialogue.revealing?tr("E/ENTER: tekst od razu","E/ENTER: instant text"):tr("E/ENTER: dalej","E/ENTER: continue"),npc.color);
   }
 #include "iceberg_crown_film_render.hpp"
+  // Small enamel district signs, in the same palette as their streets.
+  void draw_district_sign() {
+    static constexpr const char *signs[6][6]={
+      {"...a....","..sss...","..lal...","ssssssss",".aaaaaa.","ll..ll.."},
+      {"..a..a..",".s..s...",".a..a...",".a..ass.",".sssssss",".slssls."},
+      {"..s.....",".sss.ss.","ssssssss","salslsas","ssssssss","salslsls"},
+      {"........","sss..sss","laassaal","lllsslll","ssassass","..ssss.."},
+      {"....ll..","aa.lsl..",".alsl...",".ssl.aa.","...lls..","..ssss.."},
+      {".....a..","..l..ll.",".lll.lsl","lssllsss","sssss.ss","ss.s...."}
+    };
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    auto ink=[&](char pixel) {
+      return pixel=='s'?d.stone:pixel=='a'?d.accent:pixel=='l'?d.light:iceberg_base_background();
+    };
+    const auto &icon=signs[grid_.district];
+    for(int y=0;y<3;++y)for(int x=0;x<8;++x)
+      put(y,2+x,{"▀",Color::Decor,false,false,0,ink(icon[y*2][x]),ink(icon[y*2+1][x])});
+  }
+  void tint_controls(int y,bool primary) {
+    const auto &d=iceberg::Districts[size_t(grid_.district)];
+    const auto key=blend_light(iceberg_base_background(),d.stone,primary?.67:.42);
+    // Keep the text itself intact for keyboard users and narrow layouts.
+    for(int x=2;x<cols_;++x) {
+      auto &c=buffer_[y][x];
+      if(c.glyph==" ")continue;
+      char ch=c.glyph[0];
+      if((ch>='A'&&ch<='Z')||ch=='/') {
+        c.background=key;c.rgb=primary?0xffedcbu:d.light;
+      } else c.rgb=primary?0xe1e7e8:0xa8b9c3;
+    }
+  }
   std::string room_hud_stats(int width=0) const {
     const auto &v=state_.adventure;
     std::string stats;
@@ -1402,17 +1439,28 @@
     if(cols_<76||rows_<24){draw_iceberg_compact();return;}
     const auto &d=iceberg::Districts[size_t(grid_.district)];
     fill(0,0,cols_,4,Color::Default);
-    paint_text(0,2,d.name.get(v.language),d.accent,true);
-    paint_text(1,2,v.room_name,d.light);
-    if(cols_>90)paint_text(0,cols_-27,tr("TRASA ","SEED ")+std::to_string(v.seed),d.stone);
     std::string mode=v.tour_scene>=0?tr("PRZEGLĄD ZMIAN ","DEBUG TOUR ")+std::to_string(v.tour_scene+1)+"/"+std::to_string(iceberg::DebugTour.size()):v.revisit?tr("POWRÓT NA TRASĘ","REVISIT"):v.mode==iceberg::Mode::Campaign?tr("PODRÓŻ","JOURNEY"):v.mode==iceberg::Mode::Endless?tr("BEZ KOŃCA","ENDLESS"):tr("PRÓBA","TRIAL");
-    paint_text(2,2,mode+"   "+room_hud_stats(),0xb3c3c8);
-    for(int x=0;x<cols_;++x)paint_text(3,x,"─",d.stone);
+    const auto stats=mode+"   "+room_hud_stats();
+    const int margin=cols_>=90&&std::max(iceberg::cell_length(v.room_name),iceberg::cell_length(stats))<=cols_-14?12:2;
+    if(margin==12)draw_district_sign();
+    paint_text(0,margin,d.name.get(v.language),d.accent,true);
+    paint_text(1,margin,v.room_name,d.light);
+    if(cols_>90) {
+      auto seed=tr("TRASA ","SEED ")+std::to_string(v.seed);
+      paint_text(0,cols_-2-iceberg::cell_length(seed),seed,blend_light(d.stone,d.light,.46));
+    }
+    paint_text(2,margin,stats,0xb3c3c8);
+    for(int x=margin;x<cols_;++x) {
+      auto &cell=buffer_[2][x];
+      if(cell.glyph[0]>='0'&&cell.glyph[0]<='9')cell.rgb=0xf5dfb1;
+    }
+    for(int x=0;x<cols_;++x)paint_text(3,x,"─",x>=2&&x<margin-2?d.accent:d.stone);
     fill(rows_-3,0,cols_,3,Color::Default);
     text(rows_-3,2,state_.ssh_basic?tr("A/D bieg S stop SPACJA skok X zryw I/O ↑/↓ E rozmowa","A/D run S stop SPACE jump X dash I/O ↑/↓ E interact"):
       tr("A/D ruch  SPACJA skok  X zryw  E użyj  B obejrzyj","A/D move  SPACE jump  X dash  E use  B inspect"),Color::Player);
     if(state_.multiplayer)text(rows_-2,2,tr("R powrót  J mapa  P pauza  M menu  U dźwięk","R retry  J map  P pause  M menu  U sound"));
     else text(rows_-2,2,tr("R powrót  TAB zadania  J mapa  P pauza  M menu  U dźwięk","R retry  TAB quests  J map  P pause  M menu  U sound"));
+    tint_controls(rows_-3,true);tint_controls(rows_-2,false);
     if(v.save_error)text(rows_-1,2,save_failure_hint(),Color::Hazard);
     else if(state_.player.ledge&&state_.player.ledge_climb_left<=0.)
       text(rows_-1,2,ledge_hint(),Color::Gold);

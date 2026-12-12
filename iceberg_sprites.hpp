@@ -12,6 +12,16 @@
       else put(r,c,{"▀",Color::Text,false,false,0,top,bottom});
     }
   }
+  inline static constexpr uint32_t resident_hair[]={0x654b46,0xd79743,0x394a69,0x8b8990,0xd2c5a8,0x665544,0x433d49};
+  inline static constexpr uint32_t resident_coat[]={0x93717c,0x76838a,0x537b93,0x8f829b,0x698c8b,0x769768,0x5ba6ae};
+  uint32_t courier_cap() const {
+    static constexpr uint32_t caps[]={0xe4ad68,0xdab0d5,0x88d3d9,0xc9bb85,0xabbcf4,0xb8dfb7,0xe99462,0xdce9ef};
+    const auto &v=state_.adventure;
+    if(grid_.adventure_level&&grid_.district>=0&&grid_.district<iceberg::DistrictCount&&
+       (v.task_items[1]&iceberg::market_purchase_bit(grid_.district,0)))
+      return iceberg::Markets[size_t(grid_.district)].cap_color;
+    return caps[std::clamp(v.outfit,0,7)];
+  }
   void resident_sprite(int id,int x,int feet) {
     const auto &npc=iceberg::Npcs[size_t(id)];
     if(id==7) {
@@ -19,9 +29,7 @@
         {0x75888c,0xabc0bf,0xabc0bf,0x75888c},{0x75888c,0x27373d,0x27373d,0x75888c},
         {0,0x75888c,0x75888c,0},{0,0x4e6268,0x4e6268,0}});return;
     }
-    static const uint32_t hair[]={0x654b46,0xd79743,0x394a69,0x8b8990,0xd2c5a8,0x665544,0x433d49};
-    static const uint32_t clothes[]={0x93717c,0x76838a,0x537b93,0x8f829b,0x698c8b,0x769768,0x5ba6ae};
-    uint32_t h=hair[id],coat=clothes[id],skin=0xd9ac89,leg=0x55616f,boot=0xa3abb0;
+    uint32_t h=resident_hair[id],coat=resident_coat[id],skin=0xd9ac89,leg=0x55616f,boot=0xa3abb0;
     uint32_t paper=0xe8dbb2,metal=0xb3c3c8;
     bool gesture=(state_.adventure.reacting_npc==id&&state_.adventure.npc_reaction_left>0)||int(state_.adventure.presentation_time*.65+id)%5==0;
     std::vector<std::array<uint32_t,4>> pixels;
@@ -56,7 +64,6 @@
     uint32_t skin=0xe0b394,bag=(v.cosmetics&iceberg::SignalSatchel)?0xd47755:0x9b7864;
     if(grid_.adventure_level&&grid_.district>=0&&grid_.district<iceberg::DistrictCount) {
       const auto &market=iceberg::Markets[size_t(grid_.district)];
-      if(v.task_items[1]&iceberg::market_purchase_bit(grid_.district,0))coat=market.cap_color;
       if(v.task_items[1]&iceberg::market_purchase_bit(grid_.district,1))bag=market.pack_color;
     }
     uint32_t boot=(v.cosmetics&iceberg::DockBoots)?0xa693d8:0xc1cbd0,leg=0x55616f;

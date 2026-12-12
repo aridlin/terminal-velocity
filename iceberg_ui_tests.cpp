@@ -10,6 +10,25 @@ int main(){try {
   AdventureSession game(options,"/tmp/tv-ui-test-unused");game.begin_campaign(true);
   CellFrame frame;cell_frame_sink=[&](const CellFrame &f){frame=f;};
   {
+    auto speech=game.state;
+    speech.menu=false;speech.adventure.door_left=0;
+    speech.adventure.language=iceberg::Language::English;
+    auto &dialogue=speech.adventure.dialogue;
+    dialogue.visible_characters=80;
+    for(int id:{0,1,2,3,4,5,6,iceberg::CourierSpeaker}) {
+      dialogue.lines={{id,{"Poczta","Dispatch"}}};
+      RenderGrid(game.grid,speech,34,110,2.).draw();
+      int face=0;
+      for(const auto &row:frame)for(const auto &cell:row)
+        face+=cell.glyph=="▀"&&(cell.rgb==0xe6b28a||cell.background==0xe6b28a);
+      ui_check(face>0&&ui_body(frame).find("Dispatch")!=std::string::npos,
+        "colour portraits leave the dialogue column readable");
+      RenderGrid(game.grid,speech,24,34,2.).draw();
+      ui_check(ui_body(frame).find("Dispatch")!=std::string::npos,
+        "compact dialogue keeps the text with the portrait hidden");
+    }
+  }
+  {
     auto crossing=iceworld::build_room(403,73,0);
     auto shot=new_state(crossing);shot.camera_x=22.;shot.camera_y=38.;
     RenderGrid(crossing,shot,34,110,2.).draw();
