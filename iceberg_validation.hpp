@@ -202,12 +202,42 @@ inline void add_harbor_cargo_sling(EngineGrid &room) {
   const auto &low=shelves[0],&high=shelves[1];
   const double left=low.x+low.w+.25,width=std::min(7.0,high.x-left-.35);
   if(width<2.)return;
-  const double upper=high.y+.3,lower=low.y+.6;
+  // Keep the market sling in jumping range throughout the awning run.
+  const double upper=high.y+(room.template_id==507?2.9:.3),lower=low.y+.6;
   room.platforms.push_back({.base={left,(upper+lower)*.5,width,.5},.dy=(lower-upper)*.5,
     .period=6.6,.phase=.5,.harbor_sling=true});
   const auto route=verify_route(room);
   if(route.complete&&route.deaths==0)room.verification_policy=route.policy;
   else room.platforms.pop_back();
+}
+
+// Side entrances start above standing height. Walking the original roofs
+// leaves these takeoffs alone, while a jump onto them reaches the token lane.
+inline void add_harbor_rooftop_routes(EngineGrid &room) {
+  if(room.district!=0)return;
+  auto &pads=room.springs;
+  const auto pad_count=pads.size(),deck_count=room.platforms.size();
+  switch(room.template_id) {
+  case 500: // Outgoing pneumatic mail
+    pads.emplace_back(48.,45.5,6.,.5,16.,-38.);
+    break;
+  case 507: // Two market stalls
+    pads.emplace_back(54.,44.5,7.,.5,17.,-39.,true);
+    pads.emplace_back(106.,29.6,5.,.5,15.,-34.,true);
+    break;
+  case 511: // Drying racks across the outflow
+    room.platforms.push_back({.base={51.,46.8,8.,.45},.dy=.18,.period=3.8,.clothesline=true});
+    room.platforms.push_back({.base={60.,43.3,8.,.45},.dy=.18,.period=4.2,.phase=.25,.clothesline=true});
+    room.platforms.push_back({.base={68.,39.7,7.,.45},.dy=.15,.period=4.6,.phase=.5,.clothesline=true});
+    break;
+  default:return;
+  }
+  const auto route=verify_route(room);
+  if(route.complete&&route.deaths==0)room.verification_policy=route.policy;
+  else {
+    pads.erase(pads.begin()+pad_count,pads.end());
+    room.platforms.resize(deck_count);
+  }
 }
 
 inline void add_harbor_tidal_surge(EngineGrid &room) {

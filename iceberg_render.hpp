@@ -445,7 +445,11 @@
         else draw_estate_tram(platform,r);
         continue;
       }
-      if(platform.clothesline){draw_estate_clothesline(r,i);continue;}
+      if(platform.clothesline) {
+        if(grid_.template_id==511)draw_drying_posts(r);
+        draw_estate_clothesline(r,i);
+        continue;
+      }
       if(platform.estate_balcony){draw_estate_balcony(platform,r);continue;}
       if(platform.archive_rack){draw_archive_rack(platform,r);continue;}
       if(platform.archive_trolley){draw_archive_trolley(r);continue;}
@@ -475,7 +479,8 @@
     }
     for(size_t i=0;i<grid_.springs.size();++i) {
       const auto &spring=grid_.springs[i];
-      if(spring.awning)draw_estate_awning(spring,i);
+      if(grid_.template_id==500||grid_.template_id==507)draw_quay_launch(spring,i);
+      else if(spring.awning)draw_estate_awning(spring,i);
       else if(spring.push_x!=0)draw_post_launcher(spring);
       else if(grid_.district==4)draw_garden_pod(spring);
       else draw_coil_spring(spring,i);

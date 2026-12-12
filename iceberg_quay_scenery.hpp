@@ -396,3 +396,86 @@
       if(rim)structure_cell(x,floor-1,"▣",lamp,iron);
     }
   }
+
+  // Carry the service line from roof to roof. Both insulators and the
+  // hanging bulb follow the same projected cable, including at low zoom.
+  void draw_quay_wire(double from,double floor_a,double to,double floor_b) {
+    const double height=std::min(floor_a,floor_b)-6.;
+    const auto [left,top]=screen(from,height);
+    const int right=screen(to,height).first;
+    if(right<0||left>=cols_||right-left<6)return;
+    for(int x:{left,right}) {
+      const int deck=screen(0,x==left?floor_a:floor_b).second;
+      for(int y=std::max(4,top+1);y<deck&&y<rows_-3;++y)
+        structure_cell(x,y,y==deck-1?"╨":"│",0x385460);
+      structure_cell(x,top,x==left?"╒":"╕",0x647b80);
+      structure_cell(x,top-1,"╥",0x647b80);
+    }
+    const int sag=std::clamp((right-left)/10,1,3);
+    int last=top;
+    for(int x=left+1;x<right;++x) {
+      const double u=double(x-left)/(right-left);
+      const int y=top+int(std::round(4*u*(1-u)*sag));
+      const bool lamp=x==(left+right)/2;
+      structure_cell(x,y,lamp?"┬":y==last?"─":y>last?"╲":"╱",0x395661);
+      if(lamp) {
+        structure_cell(x,y+1,"╥",0x896e51);
+        structure_cell(x,y+2,"▪",0xd9a568,0x443832);
+      }
+      last=y;
+    }
+  }
+
+  void draw_quay_launch(const SpringPad &pad,size_t index) {
+    const bool canopy=pad.awning;
+    const auto [left,y]=screen(pad.x,pad.y);
+    const int end=screen(pad.right(),pad.y).first;
+    if(left>=cols_||end<0)return;
+    const int mid=(left+end)/2;
+    const double age=state_.elapsed-state_.last_spring_time;
+    const bool hit=state_.last_spring==int(index)&&age<.26;
+    const bool flex=hit&&age<.075;
+    if(canopy) {
+      // The high awning cantilevers from the fishmonger's upper gallery.
+      if(index==1) {
+        draw_scenery_pipe({{103.,29.},{103.,31.8},{110.,31.8},{110.,42.}},0x6a6258);
+      } else {
+        for(int x:{left+1,end-2})for(int r=y+2;r<screen(0,48.).second;++r)
+          structure_cell(x,r,"║",0x906348);
+        structure_cell(left+3,y+3,"◈",0xd49d60);
+        structure_cell(left+5,y+3,"◈",0xb86549);
+      }
+      for(int x=left;x<end;++x) {
+        const bool pale=((x-left)/3)%2==0;
+        const int row=y+(flex&&x>left+1&&x<end-2);
+        structure_cell(x,row,x==left?"╭":x==end-1?"╮":"━",pale?0xffdda3:0xf39b6a,pale?0xad7857:0x9d4537);
+        structure_cell(x,row+1,"▀",pale?0xeabd82:0xd0684c);
+      }
+    } else {
+      const int floor=screen(0,49.).second;
+      for(int r=y+1;r<floor;++r) {
+        structure_cell(left+1,r,"║",0x768b94);
+        structure_cell(mid,r,"╫",0x9b7758,0x433934);
+        structure_cell(end-2,r,"║",0x768b94);
+      }
+      for(int x=left;x<end;++x)
+        structure_cell(x,y+int(flex),x==left?"╞":x==end-1?"╡":(x-left)%3?"━":"›",0xc1ebbf,0x40605d);
+      structure_cell(mid-1,floor-1,"▣",0xbfa574);
+    }
+    structure_cell(mid,y-1,"↗",hit?0xffffff:canopy?0xffd69a:0xc1ebbf);
+    if(hit&&!flex)structure_cell(mid+2,y-2,"✧",0xffdfa6);
+  }
+
+  void draw_drying_posts(const Rect &line) {
+    const auto [left,y]=screen(line.x,line.y);
+    const int end=left+int(line.w/scale_)-1;
+    // The two over-water ends are tied back to the closest roof.
+    for(int x:{left,end}) {
+      const bool west=x<screen(65.,0).first;
+      const int foot=west?std::min(x,screen(59.,0).first):std::max(x,screen(71.,0).first);
+      const int floor=screen(0,west?50.:46.).second;
+      for(int r=y-1;r<floor;++r)structure_cell(foot,r,r==floor-1?"╨":"║",0x667882);
+      for(int i=std::min(foot,x);i<=std::max(foot,x);++i)
+        structure_cell(i,y-1,i==foot?"╥":"─",0x758993);
+    }
+  }

@@ -318,6 +318,7 @@ public:
   static void apply_harbor_mechanics(EngineGrid &room) {
     add_harbor_cargo_sling(room);
     add_harbor_tidal_surge(room);
+    add_harbor_rooftop_routes(room);
   }
   static void apply_archive_mechanics(EngineGrid &room,bool expedition=false) {
     if(room.district!=3)return;

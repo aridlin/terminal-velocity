@@ -338,13 +338,10 @@
       for(size_t i=0;i<p.path.size();++i) {
         auto a=p.path[i];
         if(a.kind!='p')continue;
-        if(i+1<p.path.size()) {
-          auto b=p.path[i+1];
-          if(b.x>a.x+a.w) {
-            double wire_y=std::min(a.y,b.y)-7.;
-            for(double x=a.x+a.w-2;x<b.x+2;x+=scale_)world_art(x,wire_y,{"─"},0x29434d);
-            world_art(a.x+a.w-2,wire_y,{"┬","│","│"},0x29434d);
-          }
+        if(i+1<p.path.size()&&id!=502&&id!=505&&id!=507&&id!=511) {
+          const auto &b=p.path[i+1];
+          if(b.kind=='p'&&b.x>a.x+a.w&&!(id==500&&i==1))
+            draw_quay_wire(a.x+a.w-2.,a.y,b.x+2.,b.y);
         }
         if(i%3==0) {
           world_art(a.x+a.w-7,a.y-5*aspect_*scale_,{"╭──╮","│▥▥│","╰┬─╯"," │ "," │ "},d.stone);
@@ -352,7 +349,8 @@
       }
       const auto &middle=p.path[p.path.size()/2];
       if(id==500) {
-        world_art(36,49-7*aspect_*scale_,{"╭──────────────────╮",tr("│ P O C Z T A      │","│ P O S T          │"),"├──────────────────┤","│ ▤▤  ▤▤  ▤▤  ▤▤   │","│                  │","│     ╭────╮       │","╰─────┴────┴───────╯"},d.stone);
+        back_facade(36,49,20,7,0x263e48);
+        world_art(36,49-7*aspect_*scale_,{"╭──────────────────╮",tr("│ P O C Z T A      │","│ P O S T          │"),"├──────────────────┤","│ ▤▤  ▤▤  ▤▤  ▤▤   │","│                  │","│     ╭────╮       │","╰─────┴────┴───────╯"},0x96a6a4);
       } else if(id==501) {
         world_art(middle.x,middle.y-8*aspect_*scale_,{"       ╭──╮","       │  │","╭──────┴──┴──────────╮",tr("│ MLEKO   06:00      │","│ MILK    06:00      │"),"│  ▣   ▣   ▣   ▣     │","│       ╭────╮       │","╰───────┴────┴───────╯"},d.stone);
         world_art(middle.x+8,middle.y-10*aspect_*scale_,{int(time*2)%2?" ∿":"∿ "},0x49616b);
@@ -402,8 +400,8 @@
       } else if(id==510) {
         world_art(93,47-11*aspect_*scale_,{"         ╱╲","      ╭─╱──╲─╮","      │  ◴   │","      ╰──┬───╯","         ║","╭────────╨──────────╮","│ ▣  ▣  ▣  ▣  ▣  ▣   │","├───────────────────┤","│  ╭───╮     ╭───╮  │","│  │   │     │   │  │","╰──┴───┴─────┴───┴──╯"},d.stone);
       } else if(id==511) {
-        world_art(105,42-7*aspect_*scale_,{"╭────────────────────╮",tr("│ PRALNIA            │","│ LAUNDRY            │"),"├────────────────────┤","│  ◉   ◉   ◉   ◉     │","│                    │","│       ╭────╮       │","╰───────┴────┴───────╯"},d.stone);
-        world_art(46,28,{"┬─────┬─────┬─────┬─────┬","│ ▒▒▒ │ ▒▒▒ │ ▒▒▒ │ ▒▒▒ │",int(time)%2?"  ▒▒     ▒▒     ▒▒    ▒▒":"   ▒▒     ▒▒    ▒▒   ▒▒"},0x647b7b);
+        back_facade(105,42,22,7,0x293d46);
+        world_art(105,42-7*aspect_*scale_,{"╭────────────────────╮",tr("│ PRALNIA            │","│ LAUNDRY            │"),"├────────────────────┤","│  ◉   ◉   ◉   ◉     │","│                    │","│       ╭────╮       │","╰───────┴────┴───────╯"},0x96a6a4);
       }
       if(iceworld::harbor_mail_item(id)>=0) {
         world_art(grid_.goal.x-4,grid_.goal.bottom()-5*aspect_*scale_,

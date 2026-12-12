@@ -197,6 +197,57 @@ void test_crown_wind_and_rime() {
     "a held landing breaks the rime and drops the courier");
 }
 
+// Feed the same buffered inputs as the live game. Start on a real roof and
+// leave pickup, recharge, moving support and landing checks to the stepper.
+struct RoofRun {
+  EngineGrid grid;
+  GameState state;
+  FixedStepper stepper;
+  static EngineGrid build(int id) {
+    auto grid=verified_room(id,73,iceworld::district_of(iceworld::pattern(id)));
+    AdventureSession::apply_expedition_mechanics(grid);
+    return grid;
+  }
+  RoofRun(int id,double x,double feet):grid(build(id)),state(new_state(grid)) {
+    state.player.x=x;state.player.y=feet-kPlayerHeight;state.player.grounded=true;
+    require(grid.solid_at(int(x),int(feet)),"the parkour run begins on a real roof");
+  }
+  void run(int ticks,int move=0,bool jump=false,bool dash=false) {
+    for(int i=0;i<ticks;++i)
+      stepper.advance(state,grid,{.move=move,.jump_held=true,.jump_pressed=jump&&i==0,.dash_pressed=dash&&i==0},1./120.);
+  }
+  bool landed(double y,int tokens) const {
+    return state.deaths==0&&state.player.grounded&&std::abs(state.player.rect().bottom()-y)<.01&&state.sweets_count()==tokens;
+  }
+};
+void test_harbor_rooftops() {
+  RoofRun mail(500,44,49);
+  mail.run(235,1,true);mail.run(25);mail.run(65,1,true);mail.run(100);
+  require(mail.state.last_spring==0&&mail.state.player.support==0,"pneumatic mail launches up to the sling route");
+  mail.run(90,1,true);mail.run(50,1,true);mail.run(30,1,false,true);mail.run(64);
+  const auto &tasks=mail.grid.interactions;
+  require(mail.landed(28.,3)&&std::any_of(tasks.begin(),tasks.end(),[&](const auto &node){
+    return node.kind==InteractionKind::Task&&node.area.intersects(mail.state.player.rect());
+  }),"a jump and dash put the courier in reach of the mailbag with three tokens");
+  RoofRun market(507,51,48);
+  market.run(258,1,true);market.run(81,1,true);market.run(32);
+  require(market.state.last_spring==0&&market.state.player.support==0,"the market canopy feeds the moving lift");
+  market.run(120,1,true);market.run(80);market.run(245,1);market.run(60);
+  require(market.state.last_spring==1&&market.landed(25.,3),"the second awning reaches the last rooftop token without dashing");
+  RoofRun laundry(511,46,50);
+  laundry.run(70,1,true);laundry.run(18);
+  for(int line=1;line<=3;++line) {
+    if(line>1){laundry.run(80,1,true);laundry.run(20);}
+    require(laundry.state.player.support==line&&laundry.grid.platforms[line].clothesline,"the drying line catches a jump from below");
+  }
+  laundry.run(82,1,true);laundry.run(25);
+  require(laundry.landed(36.,1),"ordinary jumps climb from the laundry roof to its first upper token");
+  for(auto *route:{&mail,&market,&laundry}) {
+    const auto report=verify_route(route->grid);
+    require(report.complete&&report.deaths==0,"the original route still completes under the new rooftop climb");
+  }
+}
+
 void test_harbor_sling_and_surge() {
   constexpr double dt=1./120.;
   auto dock=verified_room(501,73,0);
@@ -297,6 +348,7 @@ int main() {
     test_archive_rack_and_scanner();
     test_crown_wind_and_rime();
     test_harbor_sling_and_surge();
+    test_harbor_rooftops();
     for(unsigned seed=0;seed<10000;++seed) {
       auto itinerary=iceworld::make_itinerary(seed,0,24,4);
       for(int leg=0;leg<3;++leg) {
